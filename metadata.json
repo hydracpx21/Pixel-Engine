@@ -1,0 +1,6 @@
+{
+  "name": "Pixel Engine",
+  "description": "Engine profissional para desenvolvimento de jogos 2D e 3D com editor de cenas, física, scripts C# e JavaScript, materiais PBR, shaders, terrenos, água, vegetação e exportação jogável.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
