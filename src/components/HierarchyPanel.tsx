@@ -51,31 +51,31 @@ export type AddEntityPreset =
   | 'empty';
 
 const ADD_OPTIONS: { label: string; nodeClass: string; preset: AddEntityPreset; group: string }[] = [
-  { label: 'Node3D / Vazio', nodeClass: 'Node3D', preset: 'empty', group: 'Nós' },
-  { label: 'Sprite 2D', nodeClass: 'Sprite2D', preset: 'sprite2d', group: '2D' },
-  { label: 'Cubo (Box)', nodeClass: 'MeshInstance3D', preset: 'box', group: '3D' },
-  { label: 'Esfera (Sphere)', nodeClass: 'MeshInstance3D', preset: 'sphere', group: '3D' },
-  { label: 'Cilindro', nodeClass: 'MeshInstance3D', preset: 'cylinder', group: '3D' },
+  { label: 'Node3D / Empty', nodeClass: 'Node3D', preset: 'empty', group: 'Nodes' },
+  { label: '2D Sprite', nodeClass: 'Sprite2D', preset: 'sprite2d', group: '2D' },
+  { label: 'Cube (Box)', nodeClass: 'MeshInstance3D', preset: 'box', group: '3D' },
+  { label: 'Sphere', nodeClass: 'MeshInstance3D', preset: 'sphere', group: '3D' },
+  { label: 'Cylinder', nodeClass: 'MeshInstance3D', preset: 'cylinder', group: '3D' },
   { label: 'Cone', nodeClass: 'MeshInstance3D', preset: 'cone', group: '3D' },
-  { label: 'Cápsula', nodeClass: 'MeshInstance3D', preset: 'capsule', group: '3D' },
-  { label: 'Plano (Chão)', nodeClass: 'MeshInstance3D', preset: 'plane', group: '3D' },
+  { label: 'Capsule', nodeClass: 'MeshInstance3D', preset: 'capsule', group: '3D' },
+  { label: 'Plane (Ground)', nodeClass: 'MeshInstance3D', preset: 'plane', group: '3D' },
   { label: 'Torus', nodeClass: 'MeshInstance3D', preset: 'torus', group: '3D' },
-  { label: 'Personagem Rigged (1.80m)', nodeClass: 'Skeleton3D', preset: 'rigged_character', group: 'Prefabs' },
+  { label: 'Rigged Character (1.80m)', nodeClass: 'Skeleton3D', preset: 'rigged_character', group: 'Prefabs' },
   { label: 'Explorer Bot (1.80m)', nodeClass: 'CharacterBody3D', preset: 'composite_character', group: 'Prefabs' },
-  { label: 'Carro (4.50m)', nodeClass: 'VehicleBody3D', preset: 'composite_car', group: 'Prefabs' },
-  { label: 'Porta (2.20m)', nodeClass: 'StaticBody3D', preset: 'composite_door', group: 'Prefabs' },
-  { label: 'Escada (0.18m/degrau)', nodeClass: 'StaticBody3D', preset: 'composite_stairs', group: 'Prefabs' },
-  { label: 'Caixa Industrial', nodeClass: 'RigidBody3D', preset: 'composite_crate', group: 'Prefabs' },
-  { label: 'Cristal Energético', nodeClass: 'MeshInstance3D', preset: 'composite_crystal', group: 'Prefabs' },
-  { label: 'Árvore Composta', nodeClass: 'Node3D', preset: 'composite_tree', group: 'Prefabs' },
-  { label: 'Directional Light', nodeClass: 'DirectionalLight3D', preset: 'dir_light', group: 'Luz' },
-  { label: 'Omni / Point Light', nodeClass: 'OmniLight3D', preset: 'point_light', group: 'Luz' },
-  { label: 'Spot Light', nodeClass: 'SpotLight3D', preset: 'spot_light', group: 'Luz' },
-  { label: 'Camera', nodeClass: 'Camera3D', preset: 'camera', group: 'Câmera' },
-  { label: 'Terreno Procedural', nodeClass: 'Terrain3D', preset: 'terrain', group: 'Mundo' },
-  { label: 'Mundo Gigante (2048m)', nodeClass: 'WorldPartition', preset: 'world_terrain', group: 'Mundo' },
-  { label: 'Água Shader', nodeClass: 'Water3D', preset: 'water', group: 'Mundo' },
-  { label: 'Vegetação Instanciada', nodeClass: 'MultiMesh3D', preset: 'vegetation', group: 'Mundo' },
+  { label: 'Car (4.50m)', nodeClass: 'VehicleBody3D', preset: 'composite_car', group: 'Prefabs' },
+  { label: 'Door (2.20m)', nodeClass: 'StaticBody3D', preset: 'composite_door', group: 'Prefabs' },
+  { label: 'Stairs (0.18m/step)', nodeClass: 'StaticBody3D', preset: 'composite_stairs', group: 'Prefabs' },
+  { label: 'Industrial Crate', nodeClass: 'RigidBody3D', preset: 'composite_crate', group: 'Prefabs' },
+  { label: 'Energy Crystal', nodeClass: 'MeshInstance3D', preset: 'composite_crystal', group: 'Prefabs' },
+  { label: 'Composite Tree', nodeClass: 'Node3D', preset: 'composite_tree', group: 'Prefabs' },
+  { label: 'Directional Light', nodeClass: 'DirectionalLight3D', preset: 'dir_light', group: 'Light' },
+  { label: 'Omni / Point Light', nodeClass: 'OmniLight3D', preset: 'point_light', group: 'Light' },
+  { label: 'Spot Light', nodeClass: 'SpotLight3D', preset: 'spot_light', group: 'Light' },
+  { label: 'Camera', nodeClass: 'Camera3D', preset: 'camera', group: 'Camera' },
+  { label: 'Procedural Terrain', nodeClass: 'Terrain3D', preset: 'terrain', group: 'World' },
+  { label: 'Giant World (2048m)', nodeClass: 'WorldPartition', preset: 'world_terrain', group: 'World' },
+  { label: 'Water Shader', nodeClass: 'Water3D', preset: 'water', group: 'World' },
+  { label: 'Instanced Vegetation', nodeClass: 'MultiMesh3D', preset: 'vegetation', group: 'World' },
 ];
 
 function getEntityIcon(obj: GameObject) {
@@ -205,14 +205,14 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Box className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
             <span className="font-display text-xs font-semibold text-white truncate">
-              Árvore de Cena
+              Scene Tree
             </span>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              title="Adicionar Nó"
+              title="Add Node"
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
             >
               <Plus className="w-3 h-3" />
@@ -222,7 +222,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
                 type="button"
                 onClick={onClose}
                 className="text-zinc-400 hover:text-white p-0.5 cursor-pointer"
-                title="Ocultar painel"
+                title="Hide panel"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -232,7 +232,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
       ) : (
         <div className="px-2 pt-1.5 pb-1 flex items-center justify-between gap-2 shrink-0">
           <span className="text-[11px] text-zinc-400 truncate">
-            Nós ({objects.length})
+            Nodes ({objects.length})
           </span>
           <button
             type="button"
@@ -240,7 +240,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
             className="inline-flex items-center gap-1 px-2 h-6 rounded-[2px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
           >
             <Plus className="w-3 h-3" />
-            Nó
+            Node
           </button>
         </div>
       )}
@@ -253,7 +253,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filtrar nós..."
+            placeholder="Filter nodes..."
             className="w-full h-6 pl-7 pr-2 rounded-[2px] bg-[#070709] border border-white/10 text-[11px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-white/35"
           />
         </div>
@@ -355,7 +355,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
                   handleDropOnTarget(obj.id);
                 }}
                 onClick={() => onSelect(obj.id)}
-                title={`${obj.name} (${nodeClass})${onReparent ? ' — arraste para reparentear' : ''}`}
+                title={`${obj.name} (${nodeClass})${onReparent ? ' — drag to reparent' : ''}`}
                 style={{ paddingLeft: `${12 + depth * 14}px` }}
                 className={`group pr-1.5 h-7 flex items-center justify-between gap-1 text-xs cursor-pointer transition-colors ${
                   isSelected
@@ -395,7 +395,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
                 <div className="flex items-center gap-0.5 shrink-0">
                   <button
                     type="button"
-                    title="Duplicar"
+                    title="Duplicate"
                     onClick={(e) => {
                       e.stopPropagation();
                       onDuplicate(obj.id);
@@ -410,7 +410,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
                   </button>
                   <button
                     type="button"
-                    title="Excluir"
+                    title="Delete"
                     onClick={(e) => {
                       e.stopPropagation();
                       onDelete(obj.id);
@@ -425,7 +425,7 @@ export const HierarchyPanel: React.FC<HierarchyPanelProps> = ({
                   </button>
                   <button
                     type="button"
-                    title={obj.active ? 'Ocultar' : 'Mostrar'}
+                    title={obj.active ? 'Hide' : 'Show'}
                     onClick={(e) => {
                       e.stopPropagation();
                       onToggleActive(obj.id);

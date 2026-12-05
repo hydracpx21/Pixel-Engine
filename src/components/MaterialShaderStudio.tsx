@@ -251,7 +251,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
       setShaderOkMsg(null);
     } else {
       setShaderError(null);
-      setShaderOkMsg('Shader GLSL validado e compilado na GPU.');
+      setShaderOkMsg('GLSL shader validated and compiled on the GPU.');
       updateCurrent({ shaderPreset: 'custom' });
       window.setTimeout(() => setShaderOkMsg(null), 2600);
     }
@@ -267,7 +267,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
       fragmentShader: src.fragmentShader,
     });
     setShaderError(null);
-    setShaderOkMsg('Preset convertido em código GLSL editável.');
+    setShaderOkMsg('Preset converted to editable GLSL code.');
     window.setTimeout(() => setShaderOkMsg(null), 2400);
   };
 
@@ -310,7 +310,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
             className="flex-1 h-8 px-2.5 rounded bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
-            Novo Material
+            New Material
           </button>
           <button
             type="button"
@@ -425,7 +425,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <span className="text-[10px] text-zinc-400 block mb-0.5">
-                    Nome do Material
+                    Material Name
                   </span>
                   <input
                     type="text"
@@ -462,10 +462,10 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                     options={[
                       { value: 'standard', label: 'PBR Physical Standard' },
                       { value: 'toon', label: 'Cel-Shaded Toon' },
-                      { value: 'fresnel', label: 'Fresnel Energy (Editável)' },
-                      { value: 'hologram', label: 'Hologram Scanlines (Editável)' },
-                      { value: 'lava', label: 'Magma / Lava (Editável)' },
-                      { value: 'dissolve', label: 'Dissolve FX (Editável)' },
+                      { value: 'fresnel', label: 'Fresnel Energy (Editable)' },
+                      { value: 'hologram', label: 'Hologram Scanlines (Editable)' },
+                      { value: 'lava', label: 'Magma / Lava (Editable)' },
+                      { value: 'dissolve', label: 'Dissolve FX (Editable)' },
                       { value: 'custom', label: 'GLSL Custom Shader' },
                     ]}
                     className="w-full h-8 px-2 rounded"
@@ -478,7 +478,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                   variant="compact"
                   items={[
                     { id: 'pbr', label: 'PBR', icon: Palette },
-                    { id: 'textures', label: 'Mapas & Texturas', icon: ImageIcon },
+                    { id: 'textures', label: 'Mapas & Textures', icon: ImageIcon },
                     { id: 'shader', label: 'Shader GLSL', icon: Code2 },
                   ]}
                   activeId={section}
@@ -493,7 +493,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                       className="h-7 px-2.5 rounded bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Check className="w-3 h-3" />
-                      Aplicar no Selecionado
+                      Apply to Selected
                     </button>
                   )}
                   <button
@@ -502,10 +502,10 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                       const { id: _ignored, ...rest } = currentMaterial;
                       onCreateMaterial({
                         ...rest,
-                        name: `${currentMaterial.name} Cópia`,
+                        name: `${currentMaterial.name} Copy`,
                       });
                     }}
-                    title="Duplicar material"
+                    title="Duplicate material"
                     className="h-7 px-2 rounded bg-[#14141B] border border-white/15 text-zinc-200 hover:text-white cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
@@ -514,7 +514,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteMaterial(currentMaterial.id)}
-                      title="Excluir material"
+                      title="Delete material"
                       className="h-7 px-2 rounded bg-[#14141B] border border-white/15 text-zinc-400 hover:text-red-400 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -532,10 +532,10 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-[#0B0B10] border border-white/10">
                   <div>
                     <span className="text-[11px] text-zinc-400 block mb-1">
-                      Albedo (Cor Base)
+                      Albedo (Base Color)
                     </span>
                     <PixelColorPicker
-                      label="Cor Albedo"
+                      label="Albedo Color"
                       value={currentMaterial.color}
                       showHex
                       size="md"
@@ -545,10 +545,10 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
 
                   <div>
                     <span className="text-[11px] text-zinc-400 block mb-1">
-                      Emissive (Brilho)
+                      Emissive (Glow)
                     </span>
                     <PixelColorPicker
-                      label="Cor Emissiva"
+                      label="Emissive Color"
                       value={currentMaterial.emissive || '#000000'}
                       showHex
                       size="md"
@@ -566,7 +566,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                         }
                         className="accent-white"
                       />
-                      Dupla Face
+                      Double Sided
                     </label>
                     <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
                       <input
@@ -587,7 +587,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                   {(
                     [
                       {
-                        label: 'Roughness (Rugosidade)',
+                        label: 'Roughness',
                         key: 'roughness',
                         min: 0,
                         max: 1,
@@ -595,7 +595,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                         val: currentMaterial.roughness,
                       },
                       {
-                        label: 'Metalness (Metalicidade)',
+                        label: 'Metalness',
                         key: 'metalness',
                         min: 0,
                         max: 1,
@@ -611,7 +611,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                         val: currentMaterial.emissiveIntensity,
                       },
                       {
-                        label: 'Opacidade (Alpha)',
+                        label: 'Opacity (Alpha)',
                         key: 'opacity',
                         min: 0.05,
                         max: 1,
@@ -627,7 +627,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                         val: currentMaterial.clearcoat,
                       },
                       {
-                        label: 'Transmissão (Vidro / Água)',
+                        label: 'Transmission (Glass / Water)',
                         key: 'transmission',
                         min: 0,
                         max: 1,
@@ -643,7 +643,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                         val: currentMaterial.sheen ?? 0,
                       },
                       {
-                        label: 'Iridescence (Prisma)',
+                        label: 'Iridescence (Prism)',
                         key: 'iridescence',
                         min: 0,
                         max: 1,
@@ -651,7 +651,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                         val: currentMaterial.iridescence ?? 0,
                       },
                       {
-                        label: 'IOR (Refração)',
+                        label: 'IOR (Refraction)',
                         key: 'ior',
                         min: 1.0,
                         max: 2.4,
@@ -700,10 +700,10 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-[#0B0B10] border border-white/10">
                   <div>
                     <div className="font-semibold text-white">
-                      Texturas Essenciais & Importação
+                      Essential Textures & Import
                     </div>
                     <div className="text-[11px] text-zinc-400">
-                      Adicione mapas PBR (Albedo, Normal, Roughness, Metalness, AO, Emissive).
+                      Add PBR maps (Albedo, Normal, Roughness, Metalness, AO, Emissive).
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -713,7 +713,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                       className="h-8 px-3 rounded bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Layers className="w-3.5 h-3.5" />
-                      Carregar Pacote Essencial (7)
+                      Load Essential Pack (7)
                     </button>
                     <button
                       type="button"
@@ -721,7 +721,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                       className="h-8 px-3 rounded bg-[#15151C] border border-white/15 text-xs text-white hover:border-white/40 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      Importar Imagem
+                      Import Image
                     </button>
                   </div>
                 </div>
@@ -766,7 +766,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                             })
                           }
                           options={[
-                            { value: '', label: 'Nenhum mapa' },
+                            { value: '', label: 'No map' },
                             ...textures.map((t) => ({
                               value: t.id,
                               label: t.name,
@@ -782,7 +782,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                 {currentMaterial.normalMapTextureId && (
                   <div className="p-3 rounded-lg bg-[#0B0B10] border border-white/10">
                     <div className="flex justify-between text-zinc-300 mb-1">
-                      <span>Força do Normal Map</span>
+                      <span>Normal Map Strength</span>
                       <span className="font-mono-tabular">
                         {(currentMaterial.normalScale ?? 1).toFixed(2)}
                       </span>
@@ -804,7 +804,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                 {/* Quick Procedural Texture Palette */}
                 <div>
                   <div className="text-[11px] font-semibold text-zinc-300 mb-2">
-                    Gerar e Aplicar Textura Procedural no Albedo:
+                    Generate and Apply Procedural Texture to Albedo:
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {ESSENTIAL_TEXTURE_PRESETS.map((preset) => (
@@ -849,7 +849,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                         onClick={handleConvertPresetToCustomGlsl}
                         className="h-7 px-2.5 rounded bg-white/10 border border-white/20 text-[11px] text-white hover:bg-white hover:text-[#070709] cursor-pointer transition-colors"
                       >
-                        Converter para GLSL Editável
+                        Convert to Editable GLSL
                       </button>
                     )}
                   </div>
@@ -857,7 +857,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div>
                       <div className="flex justify-between text-[11px] text-zinc-400 mb-1">
-                        <span>Velocidade (uSpeed)</span>
+                        <span>Speed (uSpeed)</span>
                         <span className="font-mono-tabular text-white">
                           {(currentMaterial.shaderParams?.speed ?? 1.2).toFixed(1)}
                         </span>
@@ -877,7 +877,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
 
                     <div>
                       <div className="flex justify-between text-[11px] text-zinc-400 mb-1">
-                        <span>Escala (uScale)</span>
+                        <span>Scale (uScale)</span>
                         <span className="font-mono-tabular text-white">
                           {(currentMaterial.shaderParams?.scale ?? 1.0).toFixed(1)}
                         </span>
@@ -917,10 +917,10 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
 
                     <div>
                       <span className="block text-[11px] text-zinc-400 mb-1">
-                        Cor Secundária
+                        Secondary Color
                       </span>
                       <PixelColorPicker
-                        label="Cor Secundária"
+                        label="Secondary Color"
                         value={
                           currentMaterial.shaderParams?.secondaryColor ||
                           '#ffffff'
@@ -985,7 +985,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                     onClick={handleValidateAndApplyGlsl}
                     className="h-8 px-4 rounded bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 cursor-pointer shrink-0"
                   >
-                    Compilar & Aplicar GLSL
+                    Compile & Apply GLSL
                   </button>
                 </div>
               </div>
@@ -994,7 +994,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
         </div>
       ) : (
         <div className="flex-1 flex items-center justify-center text-xs text-zinc-500">
-          Crie ou selecione um material para editar.
+          Create or select a material to edit.
         </div>
       )}
     </div>

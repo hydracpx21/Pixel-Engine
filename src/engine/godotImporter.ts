@@ -178,7 +178,7 @@ export function parseGodotProjectIni(text: string): GodotProjectConfigParsed {
   const stripQuotes = (s?: string) =>
     s ? s.replace(/^["']|["']$/g, '') : undefined;
 
-  const name = stripQuotes(values['application.config/name']) || 'Projeto Importado';
+  const name = stripQuotes(values['application.config/name']) || 'Imported Project';
   const mainScenePath = stripQuotes(values['application.run/main_scene']);
   const renderer =
     stripQuotes(values['rendering.renderer/rendering_method']) ||
@@ -567,7 +567,7 @@ export function parseGodotTscnScene(
   uid?: string;
 } {
   const sceneId = `scene_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-  const cleanName = fileName.replace(/\.tscn$/i, '') || 'CenaImportada';
+  const cleanName = fileName.replace(/\.tscn$/i, '') || 'SceneImportada';
   const normalizedScenePath = sceneResPath
     ? normalizeResPath(sceneResPath)
     : `res://scenes/${cleanName}.tscn`;
@@ -1413,7 +1413,7 @@ export async function inspectFilesForGodotImport(
   const files = Array.from(fileList);
   const summary: ImportInspectionSummary = {
     kind: 'asset_batch',
-    title: files.length === 1 ? files[0].name : `${files.length} arquivos selecionados`,
+    title: files.length === 1 ? files[0].name : `${files.length} selected files`,
     totalRawFiles: 0,
     detectedFiles: {
       scenes: [],
@@ -2100,7 +2100,7 @@ export async function executeGodotImport(
   // Assemble Godot project if project.godot, .tscn scenes, or a ZIP bundle with assets was imported
   if (!result.project && (godotCfg || result.scenes.length > 0)) {
     const cfg = godotCfg || {
-      name: result.scenes[0]?.name || 'Projeto Importado',
+      name: result.scenes[0]?.name || 'Imported Project',
       dimension: '3D' as DimensionMode,
       renderMethod: 'forward_plus' as const,
       gravityY: -9.81,
@@ -2201,7 +2201,7 @@ export async function executeGodotImport(
     result.project = {
       id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: cfg.name,
-      description: `Projeto Godot 4 importado (${scenes.length} cena(s), ${result.models.length} modelo(s), ${result.projectFiles.length} arquivo(s) res://).`,
+      description: `Godot 4 project imported (${scenes.length} scene(s), ${result.models.length} model(s), ${result.projectFiles.length} file(s) res://).`,
       dimension: finalDimension,
       template: finalDimension === '2D' ? 'game_2d' : 'empty',
       createdAt: now,
@@ -2255,7 +2255,7 @@ export async function convertGodotFilesToBmBlob(
     res.project = {
       id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: fallbackName,
-      description: `Convertido para .bm (${res.projectFiles.length} arquivo(s) res:// preservados).`,
+      description: `Converted to .bm (${res.projectFiles.length} file(s) res:// preserved).`,
       dimension: '3D',
       template: 'empty',
       createdAt: now,
@@ -2295,7 +2295,7 @@ export async function convertGodotFilesToBmBlob(
       sourceName:
         fileList.length === 1
           ? fileList[0].name
-          : `${fileList.length} arquivos`,
+          : `${fileList.length} files`,
       outputName: `${slug}.bm`,
       outputBytes: blob.size,
       projectName: res.project.name,

@@ -90,11 +90,11 @@ const FOLDERS: AssetFolder[] = [
 const PRIMITIVE_ASSETS: { label: string; preset: AddEntityPreset }[] = [
   { label: 'Cubo', preset: 'box' },
   { label: 'Esfera', preset: 'sphere' },
-  { label: 'Cilindro', preset: 'cylinder' },
+  { label: 'Cylinder', preset: 'cylinder' },
   { label: 'Cone', preset: 'cone' },
-  { label: 'Cápsula', preset: 'capsule' },
+  { label: 'Capsule', preset: 'capsule' },
   { label: 'Torus', preset: 'torus' },
-  { label: 'Plano', preset: 'plane' },
+  { label: 'Plane', preset: 'plane' },
 ];
 
 export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
@@ -311,7 +311,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Pesquisar ou arraste .zip, .glb, .gltf, .fbx, .obj, .mtl, texturas..."
+            placeholder="Search or drag .zip, .glb, .gltf, .fbx, .obj, .mtl, textures..."
             className="w-full h-7 pl-8 pr-2.5 rounded-[3px] bg-[#060608] border border-white/12 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
           />
         </div>
@@ -321,37 +321,37 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
             <button
               type="button"
               onClick={onOpenGodotImport}
-              title="Importar Assets / Projeto (.zip, .tscn, .fbx, .glb, .anim.json)"
+              title="Import Assets / Project (.zip, .tscn, .fbx, .glb, .anim.json)"
               className="h-7 px-2.5 rounded-[3px] bg-[#14141A] border border-white/15 text-zinc-200 hover:text-white hover:border-white/40 text-[11px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Package className="w-3 h-3" />
-              Pacote / ZIP
+              Package / ZIP
             </button>
           )}
           <button
             type="button"
             onClick={() => modelInputRef.current?.click()}
-            title="Importar Modelo 3D ou ZIP com texturas/materiais (.zip, .glb, .gltf, .fbx, .obj, .mtl, .png, .tga). Blender: exporte como glTF 2.0 (.glb) ou FBX."
+            title="Import 3D Model or ZIP with textures/materials (.zip, .glb, .gltf, .fbx, .obj, .mtl, .png, .tga). Blender: export as glTF 2.0 (.glb) or FBX."
             className="h-7 px-2.5 rounded-[3px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Upload className="w-3 h-3" />
-            Modelo 3D
+            3D Model
           </button>
           <button
             type="button"
             onClick={() => textureInputRef.current?.click()}
-            title="Importar Textura (.png, .jpg, .webp, .bmp). Suporta texturas 4K."
+            title="Import Texture (.png, .jpg, .webp, .bmp). Supports 4K textures."
             className="h-7 px-2.5 rounded-[3px] bg-[#14141A] border border-white/15 text-zinc-200 hover:text-white hover:border-white/40 text-[11px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ImageIcon className="w-3 h-3" />
-            Textura
+            Texture
           </button>
           {onClose && !hideHeader && (
             <button
               type="button"
               onClick={onClose}
               className="text-zinc-400 hover:text-white p-1 hover:bg-white/10 cursor-pointer"
-              title="Recolher Assets Browser"
+              title="Collapse Assets Browser"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -368,7 +368,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
               f === 'All'
                 ? 'res://'
                 : f === 'RawFiles'
-                ? 'Arquivos (res://)'
+                ? 'Files (res://)'
                 : f;
             return (
               <button
@@ -541,7 +541,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                     <Upload className="w-6 h-6 text-zinc-300 group-hover:text-white" />
                   </div>
                   <span className="text-[11px] text-zinc-200 truncate w-full text-center font-medium">
-                    + Importar Assets
+                    + Import Assets
                   </span>
                 </button>
               </>
@@ -551,7 +551,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
             {folder === 'Models' && (
               <div className="col-span-4 px-2.5 py-2 rounded-[3px] bg-[#0D0D12] border border-white/12 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] text-zinc-300 font-medium">
-                  Malhas 3D e Primitivas (<span className="font-mono-tabular">{models.length}</span> importados)
+                  3D Meshes and Primitives (<span className="font-mono-tabular">{models.length}</span> imported)
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -560,7 +560,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                     className="h-6 px-2.5 rounded-[2px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Upload className="w-3 h-3" />
-                    Importar .FBX / .OBJ / .GLTF / .GLB
+                    Import .FBX / .OBJ / .GLTF / .GLB
                   </button>
                 </div>
               </div>
@@ -569,7 +569,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
             {folder === 'Materials' && (
               <div className="col-span-4 px-2.5 py-2 rounded-[3px] bg-[#0D0D12] border border-white/12 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] text-zinc-300 font-medium">
-                  Materiais PBR & Shaders GLSL ({materials.length})
+                  PBR Materials & Shaders GLSL ({materials.length})
                 </span>
                 <button
                   type="button"
@@ -577,7 +577,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                   className="h-6 px-2.5 rounded-[2px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Palette className="w-3 h-3" />
-                  Abrir Editor de Materiais & Shaders
+                  Open Material & Shader Editor
                 </button>
               </div>
             )}
@@ -589,7 +589,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                     AnimationPlayer & AnimationTree
                   </div>
                   <div className="text-[10px] text-zinc-400">
-                    Clipes, trilhas e state machines em res://animations
+                    Clips, tracks and state machines in res://animations
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -600,7 +600,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                       className="h-6 px-2.5 rounded-[2px] bg-[#15151C] border border-white/20 text-zinc-100 hover:border-white/45 text-[11px] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />
-                      Novo Clipe
+                      New Clip
                     </button>
                   )}
                   {onOpenAnimationStudio && (
@@ -610,7 +610,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                       className="h-6 px-2.5 rounded-[2px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Activity className="w-3 h-3" />
-                      Abrir Estúdio de Animação
+                      Open Animation Studio
                     </button>
                   )}
                 </div>
@@ -626,7 +626,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onSpawnImportedModel(mod.id)}
-                  title={`Adicionar ${mod.name} (${mod.triangleCount.toLocaleString('pt-BR')} tris) à cena`}
+                  title={`Add ${mod.name} (${mod.triangleCount.toLocaleString('en-US')} tris) to the scene`}
                   className="w-full flex flex-col items-center gap-1.5 cursor-pointer"
                 >
                   <div className="w-full aspect-square rounded-[2px] bg-[#14141B] flex flex-col items-center justify-between pt-3 pb-1.5">
@@ -642,7 +642,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeleteModel(mod.id)}
-                  title="Remover modelo"
+                  title="Remove model"
                   className="absolute top-1.5 right-1.5 p-1 bg-black/75 text-zinc-400 hover:text-red-400 opacity-0 group-hover:opacity-100 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -656,7 +656,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                 key={m.preset}
                 type="button"
                 onClick={() => onSpawnPrimitive(m.preset)}
-                title={`Adicionar primitiva ${m.label} à cena`}
+                title={`Add primitive ${m.label} to the scene`}
                 className="p-2 rounded-[3px] bg-[#0D0D12] border border-white/10 hover:border-white/35 flex flex-col items-center gap-1.5 cursor-pointer"
               >
                 <div className="w-full aspect-square rounded-[2px] bg-[#131319] flex items-center justify-center">
@@ -679,8 +679,8 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                   onClick={() => onApplyTexture(tex.id)}
                   title={
                     selectedObjectId
-                      ? `Aplicar textura ${tex.name} no objeto selecionado`
-                      : `Selecione um objeto para aplicar ${tex.name}`
+                      ? `Apply texture ${tex.name} to the selected object`
+                      : `Select an object to apply ${tex.name}`
                   }
                   className="w-full flex flex-col items-center gap-1.5 cursor-pointer"
                 >
@@ -698,7 +698,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeleteTexture(tex.id)}
-                  title="Remover textura"
+                  title="Remove texture"
                   className="absolute top-1.5 right-1.5 p-1 bg-black/75 text-zinc-400 hover:text-red-400 opacity-0 group-hover:opacity-100 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -714,7 +714,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
               >
                 <ImageIcon className="w-6 h-6" />
                 <span className="text-xs font-medium">
-                  Clique para importar texturas (.png, .jpg, .webp)
+                  Click to import textures (.png, .jpg, .webp)
                 </span>
               </button>
             )}
@@ -733,8 +733,8 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                 }}
                 title={
                   selectedObjectId
-                    ? `Aplicar ${mat.name} ao objeto selecionado`
-                    : `Editar ${mat.name}`
+                    ? `Apply ${mat.name} to the selected object`
+                    : `Edit ${mat.name}`
                 }
                 className="p-2 rounded-[3px] bg-[#0D0D12] border border-white/10 hover:border-white/35 flex flex-col items-center gap-1.5 cursor-pointer"
               >
@@ -758,7 +758,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                 key={sc.id}
                 type="button"
                 onClick={() => onOpenScript(sc.id)}
-                title={`Abrir ${sc.name} no editor`}
+                title={`Open ${sc.name} no editor`}
                 className="p-2 rounded-[3px] bg-[#0D0D12] border border-white/10 hover:border-white/35 flex flex-col items-center gap-1.5 cursor-pointer"
               >
                 <div className="w-full aspect-square rounded-[2px] bg-[#131319] flex items-center justify-center">
@@ -776,7 +776,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                 key={clip.id}
                 type="button"
                 onClick={() => onOpenAnimationClip?.(clip.id)}
-                title={`${clip.resourcePath || clip.name} (${clip.duration.toFixed(2)}s · ${clip.source}) — Editar no AnimationPlayer`}
+                title={`${clip.resourcePath || clip.name} (${clip.duration.toFixed(2)}s · ${clip.source}) — Edit no AnimationPlayer`}
                 className="p-2 rounded-[3px] bg-[#0D0D12] border border-white/12 hover:border-white/45 flex flex-col items-center gap-1.5 cursor-pointer group"
               >
                 <div className="w-full aspect-square rounded-[2px] bg-[#14141B] flex flex-col items-center justify-between pt-3 pb-1.5">
@@ -812,7 +812,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
 
             {folder === 'World' && worldChunkFiles.length === 0 && (
               <div className="col-span-4 p-4 rounded-[3px] bg-[#0D0D12] border border-white/10 text-center text-xs text-zinc-400">
-                Nenhum chunk esculpido em disco ainda. Ative World Partition em um Terreno para salvar chunks em res://world/chunks.
+                No sculpted chunks on disk yet. Enable World Partition on a Terrain to save chunks to res://world/chunks.
               </div>
             )}
 
@@ -833,7 +833,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                   <div className="w-full aspect-square rounded-[2px] bg-[#121218] flex flex-col items-center justify-between pt-3 pb-1.5">
                     <Layers className={`w-7 h-7 ${isActive ? 'text-white' : 'text-zinc-400'}`} />
                     <span className="text-[9px] font-mono-tabular text-zinc-400 uppercase">
-                      {isActive ? 'ATIVA' : 'CENA'}
+                      {isActive ? 'ACTIVE' : 'SCENE'}
                     </span>
                   </div>
                   <span className="text-[11px] truncate w-full text-center font-medium">
@@ -847,7 +847,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
               <div className="col-span-4 flex flex-col gap-1">
                 {projectFiles.length === 0 ? (
                   <div className="p-4 rounded-[3px] bg-[#0D0D12] border border-white/10 text-center text-xs text-zinc-400">
-                    Nenhum arquivo bruto importado ainda. Ao importar um projeto Godot 4 (.zip/pasta) ou .bm, 100% dos arquivos originais ficam preservados aqui.
+                    No raw files imported yet. When you import a Godot 4 project (.zip/folder) or .bm, 100% of the original files are preserved here.
                   </div>
                 ) : (
                   projectFiles
@@ -873,7 +873,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
                           </span>
                           <button
                             type="button"
-                            title="Baixar arquivo original"
+                            title="Download original file"
                             onClick={() => {
                               const fileName = pf.path.split('/').pop() || 'file';
                               if (pf.encoding === 'utf8') {

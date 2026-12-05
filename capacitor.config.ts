@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.pixelengine.studio',
-  appName: 'Pixel Studio Pictures',
+  appName: 'Pixel Engine',
   webDir: 'dist',
   android: {
     backgroundColor: '#070709',

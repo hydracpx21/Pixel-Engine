@@ -215,6 +215,77 @@ export interface NativeExportResult {
   platform: NativePlatformId;
 }
 
+function parseImageDataUrl(
+  dataUrl?: string
+): { b64: string; ext: string } | null {
+  if (!dataUrl) return null;
+  const match = /^data:image\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl);
+  if (!match) return null;
+  const mime = match[1].toLowerCase();
+  const ext = mime.includes('svg')
+    ? 'svg'
+    : mime.includes('jpeg')
+    ? 'jpg'
+    : mime.includes('webp')
+    ? 'webp'
+    : 'png';
+  return { b64: match[2], ext };
+}
+
+/**
+ * Builds a single-image 256x256 ICO (PNG payload) for Windows executables.
+ */
+async function buildWindowsIco(
+  base64: string,
+  mime: string
+): Promise<string | null> {
+  if (typeof document === 'undefined' || typeof atob !== 'function') return null;
+  try {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = url;
+    });
+    URL.revokeObjectURL(url);
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const scale = Math.min(size / img.width, size / img.height);
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+    const pngB64 = canvas.toDataURL('image/png').split(',')[1];
+    const png = Uint8Array.from(atob(pngB64), (c) => c.charCodeAt(0));
+    const ico = new Uint8Array(22 + png.length);
+    const view = new DataView(ico.buffer);
+    view.setUint16(0, 0, true);
+    view.setUint16(2, 1, true);
+    view.setUint16(4, 1, true);
+    ico[6] = 0;
+    ico[7] = 0;
+    ico[8] = 0;
+    ico[9] = 0;
+    view.setUint16(10, 1, true);
+    view.setUint16(12, 32, true);
+    view.setUint32(14, png.length, true);
+    view.setUint32(18, 22, true);
+    ico.set(png, 22);
+    let bin = '';
+    for (let i = 0; i < ico.length; i += 0x8000) {
+      bin += String.fromCharCode(...ico.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Compiles scripts, serializes scenes, world partition chunks, skeletons, models, textures,
  * and native platform toolchain scaffolds (Android, iOS, Windows, Linux, macOS — NO Web) into a downloadable .zip bundle.
@@ -234,6 +305,8 @@ export async function exportNativePlatformBundle(
     );
   const preset = presetOverride || presets[platform];
   const slug = sanitizeFolderName(preset.appName || project.name).toLowerCase();
+  const gameIcon = parseImageDataUrl(settings.gameIcon);
+  const gameIconPath = gameIcon ? `res/branding/game-icon.${gameIcon.ext}` : undefined;
 
   const zip = new JSZip();
 
@@ -243,6 +316,7 @@ export async function exportNativePlatformBundle(
     targetPlatform: platform,
     packageIdentifier: preset.packageIdentifier,
     appName: preset.appName,
+    icon: gameIconPath,
     versionName: preset.versionName,
     versionCode: preset.versionCode,
     architecture: preset.architecture,
@@ -263,6 +337,9 @@ export async function exportNativePlatformBundle(
     builtAt: new Date().toISOString(),
   };
   zip.file('pixel_runtime_manifest.json', JSON.stringify(manifest, null, 2));
+  if (gameIcon && gameIconPath) {
+    zip.file(gameIconPath, gameIcon.b64, { base64: true });
+  }
 
   // 2. Full project file + organized res:// tree
   zip.file(`res/${slug}.pixelproj.json`, JSON.stringify(project, null, 2));
@@ -318,6 +395,52 @@ export async function exportNativePlatformBundle(
 
   // 6. Native Platform Toolchain Files
   const scaffold = buildNativePlatformScaffold(platform, preset, slug);
+  if (gameIcon) {
+    const iconName = `game-icon.${gameIcon.ext}`;
+    if (platform === 'android') {
+      zip.file(
+        `android/app/src/main/res/drawable/game_icon.${gameIcon.ext}`,
+        gameIcon.b64,
+        { base64: true }
+      );
+      scaffold['android/app/src/main/AndroidManifest.xml'] = scaffold[
+        'android/app/src/main/AndroidManifest.xml'
+      ].replace(
+        '<application ',
+        '<application android:icon="@drawable/game_icon" '
+      );
+    } else if (platform === 'ios') {
+      zip.file(`ios/${iconName}`, gameIcon.b64, { base64: true });
+      scaffold['ios/Info.plist'] = scaffold['ios/Info.plist'].replace(
+        '<key>UIStatusBarHidden</key>',
+        `<key>CFBundleIconFile</key><string>${iconName}</string>\n  <key>UIStatusBarHidden</key>`
+      );
+    } else if (platform === 'linux') {
+      zip.file(`linux/${iconName}`, gameIcon.b64, { base64: true });
+      scaffold[`linux/${slug}.desktop`] = scaffold[
+        `linux/${slug}.desktop`
+      ].replace('Categories=Game;', `Icon=${iconName}\nCategories=Game;`);
+    } else if (platform === 'macos') {
+      zip.file(`macos/${iconName}`, gameIcon.b64, { base64: true });
+      scaffold['macos/Info.plist'] = scaffold['macos/Info.plist'].replace(
+        '<key>LSMinimumSystemVersion</key>',
+        `<key>CFBundleIconFile</key><string>${iconName}</string>\n  <key>LSMinimumSystemVersion</key>`
+      );
+    } else if (platform === 'windows') {
+      zip.file(`windows/${iconName}`, gameIcon.b64, { base64: true });
+      const mime = `image/${
+        gameIcon.ext === 'svg' ? 'svg+xml' : gameIcon.ext === 'jpg' ? 'jpeg' : gameIcon.ext
+      }`;
+      const icoB64 = await buildWindowsIco(gameIcon.b64, mime);
+      if (icoB64) {
+        zip.file('windows/game-icon.ico', icoB64, { base64: true });
+        scaffold['windows/app.rc'] = scaffold['windows/app.rc'].replace(
+          '1 VERSIONINFO',
+          'IDI_ICON1 ICON "game-icon.ico"\n1 VERSIONINFO'
+        );
+      }
+    }
+  }
   for (const [path, content] of Object.entries(scaffold)) {
     zip.file(path, content);
   }

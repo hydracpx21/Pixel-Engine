@@ -208,7 +208,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     initialProject.materials[0]?.id || ''
   );
   const [showTranspiled, setShowTranspiled] = useState(false);
-  const [statusLabel, setStatusLabel] = useState('Pronto');
+  const [statusLabel, setStatusLabel] = useState('Ready');
 
   const modelInputRef = useRef<HTMLInputElement>(null);
   const textureInputRef = useRef<HTMLInputElement>(null);
@@ -217,7 +217,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     {
       id: 'init_mob',
       level: 'info',
-      message: `Pixel Studio Pictures Mobile iniciada ("${initialProject.name}").`,
+      message: `Pixel Engine Mobile iniciada ("${initialProject.name}").`,
       timestamp: new Date().toTimeString().slice(0, 8),
       source: 'Engine',
     },
@@ -335,7 +335,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
       if (!target || target.mesh?.geometry !== 'imported_model' || !target.mesh.modelId) {
         pushLog({
           level: 'warn',
-          message: 'Make Local disponível apenas para modelos 3D importados.',
+          message: 'Make Local is only available for imported 3D models.',
           source: 'Scene',
         });
         return;
@@ -344,7 +344,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
       if (!model) {
         pushLog({
           level: 'warn',
-          message: 'Modelo de origem não encontrado.',
+          message: 'Source model not found.',
           source: 'Scene',
         });
         return;
@@ -355,7 +355,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
       if (namedSubMeshes.length > 64) {
         pushLog({
           level: 'warn',
-          message: `Modelo com ${namedSubMeshes.length} sub-malhas é grande demais para Make Local (limite 64).`,
+          message: `Model with ${namedSubMeshes.length} sub-meshes is too large for Make Local (limit 64).`,
           source: 'Scene',
         });
         return;
@@ -451,7 +451,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
       setSelectedId(target.id);
       pushLog({
         level: 'info',
-        message: `Make Local: "${target.name}" expandido em ${children.length} nó(s) com ${nextMaterials.length} material(is) local(is).`,
+        message: `Make Local: "${target.name}" expanded into ${children.length} node(s) with ${nextMaterials.length} local material(s).`,
         source: 'Scene',
       });
     },
@@ -824,7 +824,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           castShadow: true,
         };
       } else if (preset === 'dir_light') {
-        base.name = 'Luz Direcional';
+        base.name = 'Directional Light';
         base.tag = 'Light';
         base.transform.position = { x: 15, y: 25, z: 12 };
         base.light = {
@@ -836,7 +836,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           castShadow: true,
         };
       } else if (preset === 'camera') {
-        base.name = 'Câmera';
+        base.name = 'Camera';
         base.tag = 'MainCamera';
         base.transform.position = { x: 0, y: 5, z: 12 };
         base.camera = {
@@ -849,7 +849,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         };
       } else if (preset === 'terrain') {
         const segs = 48;
-        base.name = 'Terreno';
+        base.name = 'Terrain';
         base.tag = 'Terrain';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.terrain = {
@@ -861,7 +861,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           heightDeltas: new Array((segs + 1) * (segs + 1)).fill(0),
         };
       } else if (preset === 'world_terrain') {
-        base.name = 'Mundo Gigante (2048m)';
+        base.name = 'Giant World (2048m)';
         base.tag = 'Terrain';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.terrain = {
@@ -874,7 +874,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           worldPartition: createDefaultWorldPartition(2048, 64),
         };
       } else if (preset === 'rigged_character') {
-        base.name = 'Personagem Rigged';
+        base.name = 'Rigged Character';
         base.tag = 'Player';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.mesh = {
@@ -913,7 +913,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           bounciness: 0.05,
         };
       } else if (preset === 'water') {
-        base.name = 'Água';
+        base.name = 'Water';
         base.tag = 'Water';
         base.transform.position = { x: 0, y: -0.35, z: 0 };
         base.water = {
@@ -925,7 +925,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           opacity: 0.85,
         };
       } else if (preset === 'vegetation') {
-        base.name = 'Vegetação';
+        base.name = 'Vegetation';
         base.tag = 'Vegetation';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.vegetation = {
@@ -946,14 +946,14 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           torus: 'Torus',
           plane: 'Plane',
           composite_character: 'Player (1.80m)',
-          composite_car: 'Carro (4.50m)',
-          composite_door: 'Porta (2.20m)',
-          composite_stairs: 'Escada (0.18m)',
+          composite_car: 'Car (4.50m)',
+          composite_door: 'Door (2.20m)',
+          composite_stairs: 'Stairs (0.18m)',
           composite_crate: 'Supply Crate',
           composite_crystal: 'Crystal',
           composite_tree: 'Pine Tree',
-          sprite2d: 'Sprite 2D',
-          imported_model: 'Modelo 3D',
+          sprite2d: '2D Sprite',
+          imported_model: '3D Model',
         };
         base.name = labels[preset];
         if (
@@ -1027,7 +1027,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
       setSelectedId(id);
       pushLog({
         level: 'info',
-        message: `Objeto "${base.name}" adicionado à cena.`,
+        message: `Object "${base.name}" added to the scene.`,
         source: 'Scene',
       });
     },
@@ -1119,13 +1119,13 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             });
             pushLog({
               level: 'info',
-              message: `${pkg.textures.length} textura(s) extraída(s) e adicionada(s).`,
+              message: `${pkg.textures.length} texture(s) extracted and added.`,
               source: 'Importer',
             });
           } else {
             pushLog({
               level: 'warn',
-              message: 'Nenhum modelo 3D válido (.glb, .gltf, .fbx, .obj ou .zip) encontrado.',
+              message: 'No valid 3D model (.glb, .gltf, .fbx, .obj or .zip) found.',
               source: 'Importer',
             });
           }
@@ -1260,14 +1260,14 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           .join(', ');
         pushLog({
           level: 'info',
-          message: `Importado(s): ${summaryList} · ${pkg.textures.length} tex, ${pkg.materials.length} mat.`,
+          message: `Imported: ${summaryList} · ${pkg.textures.length} tex, ${pkg.materials.length} mat.`,
           source: 'Importer',
         });
       } catch (err) {
         pushLog({
           level: 'error',
           message:
-            err instanceof Error ? err.message : 'Erro ao importar modelo/ZIP 3D.',
+            err instanceof Error ? err.message : 'Error importing 3D model/ZIP.',
           source: 'Importer',
         });
       }
@@ -1309,14 +1309,14 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           }));
           pushLog({
             level: 'info',
-            message: `Textura "${tex.name}" importada.`,
+            message: `Texture "${tex.name}" imported.`,
             source: 'Textures',
           });
         } catch (err) {
           pushLog({
             level: 'error',
             message:
-              err instanceof Error ? err.message : `Falha em ${file.name}.`,
+              err instanceof Error ? err.message : `Failure in ${file.name}.`,
             source: 'Textures',
           });
         }
@@ -1328,8 +1328,8 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
   const handleSave = useCallback(() => {
     onSaveProject(project);
     setHasUnsavedChanges(false);
-    setStatusLabel('Salvo');
-    setTimeout(() => setStatusLabel(isPlaying ? 'Jogando' : 'Pronto'), 1800);
+    setStatusLabel('Saved');
+    setTimeout(() => setStatusLabel(isPlaying ? 'Playing' : 'Ready'), 1800);
   }, [onSaveProject, project, isPlaying]);
 
   useEffect(() => {
@@ -1346,8 +1346,8 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     const sceneId = `scene_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
     const newScene: SceneData = {
       id: sceneId,
-      name: `Cena_${idx}`,
-      resourcePath: `res://scenes/Cena_${idx}.tscn.json`,
+      name: `Scene_${idx}`,
+      resourcePath: `res://scenes/Scene_${idx}.tscn.json`,
       environment: { ...activeScene.environment },
       objects: [
         {
@@ -1372,7 +1372,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         },
         {
           id: `obj_light_${Date.now()}`,
-          name: 'LuzDirecional',
+          name: 'LightDirecional',
           parentId: null,
           active: true,
           tag: 'Light',
@@ -1400,7 +1400,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     setSelectedId(null);
     pushLog({
       level: 'info',
-      message: `Cena "${newScene.name}" criada.`,
+      message: `Scene "${newScene.name}" created.`,
       source: 'Scene',
     });
   }, [project.scenes.length, project.dimension, activeScene.environment, commitProjectMutation, pushLog]);
@@ -1435,10 +1435,10 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
       setIsPlaying(true);
       setIsPaused(false);
       setActivePanel(null);
-      setStatusLabel('Jogando');
+      setStatusLabel('Playing');
     } else if (isPaused) {
       setIsPaused(false);
-      setStatusLabel('Jogando');
+      setStatusLabel('Playing');
     }
   };
 
@@ -1451,7 +1451,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     if (!isPlaying) return;
     setIsPlaying(false);
     setIsPaused(false);
-    setStatusLabel('Pronto');
+    setStatusLabel('Ready');
   };
 
   const handleCreateMaterial = (preset?: Omit<MaterialAsset, 'id'>) => {
@@ -1497,7 +1497,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             name: `node_script_${idx}.gd`,
             language: 'gdscript',
             resourcePath: `res://scripts/node_script_${idx}.gd`,
-            code: `extends ${project.dimension === '2D' ? 'Node2D' : 'Node3D'}\n\n@export var speed: float = 4.0\n\nfunc _ready():\n\tprint("node_script_${idx}.gd pronto!")\n\nfunc _process(delta: float):\n\trotate_y(deg_to_rad(45.0) * delta)\n`,
+            code: `extends ${project.dimension === '2D' ? 'Node2D' : 'Node3D'}\n\n@export var speed: float = 4.0\n\nfunc _ready():\n\tprint("node_script_${idx}.gd ready!")\n\nfunc _process(delta: float):\n\trotate_y(deg_to_rad(45.0) * delta)\n`,
           }
         : lang === 'csharp'
         ? {
@@ -1532,7 +1532,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     setActiveBlueprintId(bp.id);
     pushLog({
       level: 'info',
-      message: `Blueprint "${bp.name}" criado.`,
+      message: `Blueprint "${bp.name}" created.`,
       source: 'Blueprint',
     });
   };
@@ -1580,7 +1580,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     });
     pushLog({
       level: 'info',
-      message: `Blueprint "${bpName}" anexado em "${selectedObject.name}".`,
+      message: `Blueprint "${bpName}" attached to "${selectedObject.name}".`,
       source: 'Blueprint',
     });
   };
@@ -1607,8 +1607,8 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     pushLog({
       level: res.error ? 'error' : 'info',
       message: res.error
-        ? `Erro em ${currentScript.name}: ${res.error}`
-        : `${currentScript.name} compilado sem erros.`,
+        ? `Error in ${currentScript.name}: ${res.error}`
+        : `${currentScript.name} compiled with no errors.`,
       source: 'Compiler',
     });
   };
@@ -1664,7 +1664,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             const copy: GameObject = {
               ...JSON.parse(JSON.stringify(src)),
               id: `obj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              name: `${src.name} (Cópia)`,
+              name: `${src.name} (Copy)`,
             };
             updateActiveScene((sc) => ({ ...sc, objects: [...sc.objects, copy] }));
             setSelectedId(copy.id);
@@ -1882,13 +1882,13 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             else if (c === 'list') {
               pushLog({
                 level: 'info',
-                message: `Nós (${activeScene.objects.length}): ${activeScene.objects.map((o) => o.name).join(', ')}`,
-                source: 'Cena',
+                message: `Nodes (${activeScene.objects.length}): ${activeScene.objects.map((o) => o.name).join(', ')}`,
+                source: 'Scene',
               });
             } else if (c === 'help') {
               pushLog({
                 level: 'info',
-                message: 'Comandos: play, stop, save, list, clear',
+                message: 'Commands: play, stop, save, list, clear',
                 source: 'CMD',
               });
             }
@@ -1965,7 +1965,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
   const renderImportQuickPanel = () => (
     <div className="flex-1 overflow-y-auto p-2.5 flex flex-col gap-2 text-xs">
       <div className="text-[11px] text-zinc-400">
-        Importe modelos 3D, texturas e pacotes de cena diretamente para{' '}
+        Import 3D models, textures and scene packages directly into{' '}
         <span className="font-mono-tabular text-zinc-200">res://</span>.
       </div>
 
@@ -1975,7 +1975,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         className="w-full h-9 px-2.5 rounded-[3px] bg-white text-[#070709] text-xs font-semibold flex items-center gap-2 cursor-pointer"
       >
         <Upload className="w-3.5 h-3.5 shrink-0" />
-        <span className="truncate">Modelo 3D (.glb / .fbx / .obj)</span>
+        <span className="truncate">3D Model (.glb / .fbx / .obj)</span>
       </button>
 
       <button
@@ -1984,7 +1984,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         className="w-full h-9 px-2.5 rounded-[3px] bg-[#14141A] border border-white/12 text-zinc-100 hover:border-white/30 text-xs flex items-center gap-2 cursor-pointer"
       >
         <Upload className="w-3.5 h-3.5 shrink-0" />
-        <span className="truncate">Textura (.png / .jpg / .webp)</span>
+        <span className="truncate">Texture (.png / .jpg / .webp)</span>
       </button>
 
       <button
@@ -1993,20 +1993,20 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         className="w-full h-9 px-2.5 rounded-[3px] bg-[#14141A] border border-white/12 text-zinc-100 hover:border-white/30 text-xs flex items-center gap-2 cursor-pointer"
       >
         <Package className="w-3.5 h-3.5 shrink-0" />
-        <span className="truncate">Pacote / Cena (.zip / .tscn)</span>
+        <span className="truncate">Package / Scene (.zip / .tscn)</span>
       </button>
 
       <div className="mt-1 pt-2 border-t border-white/10 space-y-1 text-[11px] font-mono-tabular text-zinc-400">
         <div className="flex justify-between">
-          <span>Modelos 3D</span>
+          <span>3D Models</span>
           <span className="text-zinc-200">{(project.models || []).length}</span>
         </div>
         <div className="flex justify-between">
-          <span>Texturas</span>
+          <span>Textures</span>
           <span className="text-zinc-200">{(project.textures || []).length}</span>
         </div>
         <div className="flex justify-between">
-          <span>Animações</span>
+          <span>Animations</span>
           <span className="text-zinc-200">{(project.animations || []).length}</span>
         </div>
         <div className="flex justify-between">
@@ -2014,7 +2014,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           <span className="text-zinc-200">{(project.blueprints || []).length}</span>
         </div>
         <div className="flex justify-between">
-          <span>Plugins Ativos</span>
+          <span>Active Plugins</span>
           <span className="text-zinc-200">
             {(project.plugins || []).filter((p) => p.enabled).length}
           </span>
@@ -2058,7 +2058,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         }}
       />
 
-      {/* TOP UNIFIED EDITOR BAR (Menu Principal — 2D | 3D | Script | Jogo | Biblioteca — Transport) */}
+      {/* TOP UNIFIED EDITOR BAR (Menu Principal — 2D | 3D | Script | Game | Library — Transport) */}
       <header className="h-10 px-2 bg-[#060608] border-b border-white/10 flex items-center justify-between gap-2 shrink-0 z-40">
         {/* Left: Menu Principal */}
         <button
@@ -2072,11 +2072,11 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         >
           <Menu className="w-4 h-4 shrink-0" />
           <span className="font-medium">
-            Arquivo{hasUnsavedChanges ? ' *' : ''}
+            File{hasUnsavedChanges ? ' *' : ''}
           </span>
         </button>
 
-        {/* Center: Workspace Switcher (2D | 3D | Script | Jogo | Biblioteca) */}
+        {/* Center: Workspace Switcher (2D | 3D | Script | Game | Library) */}
         <nav className="h-full flex items-stretch overflow-x-auto no-scrollbar">
           {(
             [
@@ -2118,7 +2118,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
               },
               {
                 id: 'game',
-                label: 'Jogo',
+                label: 'Game',
                 icon: Monitor,
                 active: centerTab === 'game',
                 onClick: () => {
@@ -2128,7 +2128,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
               },
               {
                 id: 'library',
-                label: 'Biblioteca',
+                label: 'Library',
                 icon: BookOpen,
                 active: centerTab === 'library',
                 onClick: () => {
@@ -2172,7 +2172,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           <button
             type="button"
             onClick={handlePlay}
-            title="Executar Projeto"
+            title="Run Project"
             className={`w-8 h-8 rounded-[3px] flex items-center justify-center cursor-pointer transition-colors ${
               isPlaying && !isPaused
                 ? 'bg-white text-[#070709]'
@@ -2186,7 +2186,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             type="button"
             onClick={handlePause}
             disabled={!isPlaying}
-            title="Pausar Execução"
+            title="Pause Execution"
             className={`flex w-8 h-8 rounded-[3px] items-center justify-center cursor-pointer transition-colors disabled:opacity-30 ${
               isPlaying && isPaused
                 ? 'bg-white text-[#070709]'
@@ -2200,7 +2200,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             type="button"
             onClick={handleStop}
             disabled={!isPlaying}
-            title="Parar Execução"
+            title="Stop Execution"
             className={`flex w-8 h-8 rounded-[3px] items-center justify-center cursor-pointer transition-colors disabled:opacity-30 ${
               isPlaying
                 ? 'text-white hover:bg-white/15'
@@ -2212,14 +2212,14 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
         </div>
       </header>
 
-      {/* MAIN LANDSCAPE WORKSPACE: (Left Cena + Wide 3D Viewport) over Full-Width Arquivos/Materiais + Full-Height Right Inspector */}
+      {/* MAIN LANDSCAPE WORKSPACE: (Left Scene + Wide 3D Viewport) over Full-Width Files/Materials + Full-Height Right Inspector */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative bg-[#08080B]">
         <div
           ref={leftCenterColRef}
           className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden"
         >
           <div className="flex-1 min-h-0 flex overflow-hidden">
-            {/* LEFT DOCK COLUMN: Full-height Cena | Importar (sleek so 3D viewport stays wide) */}
+            {/* LEFT DOCK COLUMN: Full-height Scene | Import (sleek so 3D viewport stays wide) */}
             {!isViewportExpanded && leftDockOpen && (
               <aside className="flex w-[164px] sm:w-[188px] md:w-[214px] lg:w-[236px] shrink-0 bg-[#0B0B0F] border-r border-white/10 flex-col min-h-0 overflow-hidden">
                 <div className="h-8 bg-[#07070A] border-b border-white/10 flex items-center justify-between pr-1 shrink-0">
@@ -2233,7 +2233,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                           : 'text-zinc-400 hover:text-zinc-200 border-t-transparent'
                       }`}
                     >
-                      Cena
+                      Scene
                     </button>
                     <button
                       type="button"
@@ -2244,13 +2244,13 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                           : 'text-zinc-400 hover:text-zinc-200 border-t-transparent'
                       }`}
                     >
-                      Importar
+                      Import
                     </button>
                   </div>
                   <button
                     type="button"
                     onClick={() => setLeftDockOpen(false)}
-                    title="Recolher painel esquerdo"
+                    title="Collapse left panel"
                     className="w-6 h-6 rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
@@ -2299,7 +2299,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                           e.stopPropagation();
                           handleCloseScene(sc.id);
                         }}
-                        title="Fechar cena"
+                        title="Close scene"
                         className="w-4 h-4 rounded hover:bg-white/15 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
                       >
                         <X className="w-2.5 h-2.5" />
@@ -2311,7 +2311,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
               <button
                 type="button"
                 onClick={handleCreateScene}
-                title="Nova Cena"
+                title="New Scene"
                 className="w-7 h-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/8 shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -2323,7 +2323,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 type="button"
                 onClick={() => setIsViewportExpanded((v) => !v)}
                 title={
-                  isViewportExpanded ? 'Restaurar painéis' : 'Expandir área central'
+                  isViewportExpanded ? 'Restore panels' : 'Expand central area'
                 }
                 className={`flex w-6 h-6 rounded-[2px] items-center justify-center cursor-pointer ${
                   isViewportExpanded
@@ -2371,7 +2371,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setToolMode('scale')}
-                  title="Escalar"
+                  title="Scaler"
                   className={`w-7 h-6 rounded-[2px] flex items-center justify-center shrink-0 cursor-pointer ${
                     toolMode === 'scale'
                       ? 'bg-white text-[#070709]'
@@ -2384,7 +2384,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   <button
                     type="button"
                     onClick={() => setToolMode('terrain')}
-                    title="Esculpir Terreno"
+                    title="Sculpt Terrain"
                     className={`w-7 h-6 rounded-[2px] flex items-center justify-center shrink-0 cursor-pointer ${
                       toolMode === 'terrain'
                         ? 'bg-white text-[#070709]'
@@ -2408,7 +2408,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                       },
                     }))
                   }
-                  title="Alternar Grade"
+                  title="Toggle Grid"
                   className={`w-7 h-6 rounded-[2px] flex items-center justify-center shrink-0 cursor-pointer ${
                     activeScene.environment.gridVisible
                       ? 'bg-white/15 text-white'
@@ -2421,7 +2421,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowColliders((v) => !v)}
-                  title="Mostrar Colisores"
+                  title="Show Colliders"
                   className={`w-7 h-6 rounded-[2px] flex items-center justify-center shrink-0 cursor-pointer ${
                     showColliders
                       ? 'bg-white text-[#070709]'
@@ -2435,7 +2435,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   type="button"
                   disabled={!selectedId}
                   onClick={() => setFocusTrigger((c) => c + 1)}
-                  title="Focar Objeto Selecionado"
+                  title="Focus Selected Object"
                   className="w-7 h-6 rounded-[2px] text-zinc-300 hover:bg-white/10 disabled:opacity-30 flex items-center justify-center shrink-0 cursor-pointer"
                 >
                   <Crosshair className="w-3.5 h-3.5" />
@@ -2449,7 +2449,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     e.stopPropagation();
                     setQuickAddOpen((v) => !v);
                   }}
-                  title="Adicionar Objeto à Cena"
+                  title="Add Object to Scene"
                   className={`h-6 px-2 rounded-[2px] text-[11px] flex items-center gap-1 shrink-0 cursor-pointer ${
                     quickAddOpen
                       ? 'bg-white text-[#070709] font-semibold'
@@ -2457,7 +2457,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   }`}
                 >
                   <Plus className="w-3 h-3" />
-                  <span className="hidden xs:inline sm:inline">Adicionar</span>
+                  <span className="hidden xs:inline sm:inline">Add</span>
                 </button>
               </div>
 
@@ -2466,7 +2466,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   type="button"
                   disabled={undoStack.length === 0}
                   onClick={handleUndo}
-                  title="Desfazer"
+                  title="Undo"
                   className="w-7 h-6 rounded-[2px] text-zinc-300 hover:bg-white/10 disabled:opacity-30 flex items-center justify-center cursor-pointer"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
@@ -2475,7 +2475,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   type="button"
                   disabled={redoStack.length === 0}
                   onClick={handleRedo}
-                  title="Refazer"
+                  title="Redo"
                   className="w-7 h-6 rounded-[2px] text-zinc-300 hover:bg-white/10 disabled:opacity-30 flex items-center justify-center cursor-pointer"
                 >
                   <Redo2 className="w-3.5 h-3.5" />
@@ -2491,13 +2491,13 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     [
                       { id: 'box', label: 'Cubo 3D', icon: Box },
                       { id: 'sphere', label: 'Esfera', icon: Box },
-                      { id: 'cylinder', label: 'Cilindro', icon: Box },
-                      { id: 'plane', label: 'Plano Base', icon: Layers },
-                      { id: 'dir_light', label: 'Luz Direcional', icon: Sun },
-                      { id: 'point_light', label: 'Luz Pontual', icon: Sun },
-                      { id: 'camera', label: 'Câmera', icon: Camera },
-                      { id: 'terrain', label: 'Terreno Esculpível', icon: Mountain },
-                      { id: 'rigged_character', label: 'Personagem Rigged', icon: Box },
+                      { id: 'cylinder', label: 'Cylinder', icon: Box },
+                      { id: 'plane', label: 'Base Plane', icon: Layers },
+                      { id: 'dir_light', label: 'Directional Light', icon: Sun },
+                      { id: 'point_light', label: 'Point Light', icon: Sun },
+                      { id: 'camera', label: 'Camera', icon: Camera },
+                      { id: 'terrain', label: 'Sculptable Terrain', icon: Mountain },
+                      { id: 'rigged_character', label: 'Rigged Character', icon: Box },
                     ] as const
                   ).map((item) => {
                     const Icon = item.icon;
@@ -2561,9 +2561,9 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 {!isPlaying && (
                   <div className="absolute top-2 left-2 px-2 py-0.5 rounded-[3px] bg-black/55 border border-white/10 text-[11px] text-zinc-200 pointer-events-none select-none">
                     {centerTab === 'game'
-                      ? 'Câmera do Jogo'
+                      ? 'Game Camera'
                       : project.dimension === '2D'
-                      ? 'Ortográfica 2D'
+                      ? '2D Orthographic'
                       : 'Perspectiva'}
                   </div>
                 )}
@@ -2598,7 +2598,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   <PixelTabBar
                     variant="compact"
                     items={[
-                      { id: 'code', label: 'Código (C#/JS)', icon: Code2 },
+                      { id: 'code', label: 'Code (C#/JS)', icon: Code2 },
                       {
                         id: 'blueprint',
                         label: 'Blueprints (UE5)',
@@ -2686,7 +2686,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                         onClick={handleCompileScriptCheck}
                         className="h-8 px-3 rounded-[3px] bg-white text-[#070709] text-xs font-semibold shrink-0 cursor-pointer"
                       >
-                        Compilar
+                        Compile
                       </button>
                       {project.scripts.length > 1 && currentScript && (
                         <button
@@ -2743,10 +2743,10 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                   <div>
                     <h2 className="font-display text-sm font-bold text-white">
-                      Biblioteca de Recursos da Cena
+                      Scene Asset Library
                     </h2>
                     <p className="text-xs text-zinc-400">
-                      Instancie primitivas, iluminação, terreno ou importe modelos e pacotes externos.
+                      Instantiate primitives, lighting, terrain, or import external models and packages.
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -2756,7 +2756,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                       className="h-8 px-3 rounded-[3px] bg-white text-[#070709] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      Importar 3D
+                      Import 3D
                     </button>
                     <button
                       type="button"
@@ -2764,7 +2764,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                       className="h-8 px-3 rounded-[3px] bg-[#14141A] border border-white/12 text-xs text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Package className="w-3.5 h-3.5" />
-                      Importar Pacote / ZIP
+                      Import Package / ZIP
                     </button>
                   </div>
                 </div>
@@ -2772,18 +2772,18 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                   {(
                     [
-                      { id: 'box', name: 'Cubo 3D', desc: 'Malha + colisor Box' },
-                      { id: 'sphere', name: 'Esfera 3D', desc: 'Malha + colisor Esfera' },
-                      { id: 'cylinder', name: 'Cilindro', desc: 'Primitiva paramétrica' },
-                      { id: 'capsule', name: 'Cápsula', desc: 'Colisor cápsula' },
-                      { id: 'plane', name: 'Plano Base', desc: 'Superfície de piso' },
-                      { id: 'terrain', name: 'Terreno 80m', desc: 'Malha esculpível' },
-                      { id: 'world_terrain', name: 'Mundo 2048m', desc: 'Chunks LOD0/1/2' },
-                      { id: 'water', name: 'Água Animada', desc: 'Shader de ondas' },
-                      { id: 'vegetation', name: 'Vegetação', desc: 'Instâncias com vento' },
-                      { id: 'rigged_character', name: 'Personagem Rigged', desc: 'Esqueleto humanoide' },
-                      { id: 'dir_light', name: 'Luz Direcional', desc: 'Sol com sombras' },
-                      { id: 'point_light', name: 'Luz Pontual', desc: 'Iluminação local' },
+                      { id: 'box', name: 'Cubo 3D', desc: 'Mesh + Box collider' },
+                      { id: 'sphere', name: 'Esfera 3D', desc: 'Mesh + Sphere collider' },
+                      { id: 'cylinder', name: 'Cylinder', desc: 'Parametric primitive' },
+                      { id: 'capsule', name: 'Capsule', desc: 'Capsule collider' },
+                      { id: 'plane', name: 'Base Plane', desc: 'Floor surface' },
+                      { id: 'terrain', name: '80m Terrain', desc: 'Sculptable mesh' },
+                      { id: 'world_terrain', name: 'World 2048m', desc: 'Chunks LOD0/1/2' },
+                      { id: 'water', name: 'Animated Water', desc: 'Wave shader' },
+                      { id: 'vegetation', name: 'Vegetation', desc: 'Wind-driven instances' },
+                      { id: 'rigged_character', name: 'Rigged Character', desc: 'Humanoid skeleton' },
+                      { id: 'dir_light', name: 'Directional Light', desc: 'Sun with shadows' },
+                      { id: 'point_light', name: 'Point Light', desc: 'Local lighting' },
                     ] as const
                   ).map((item) => (
                     <button
@@ -2808,7 +2808,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 {(project.models || []).length > 0 && (
                   <div className="space-y-2">
                     <div className="text-xs font-semibold text-zinc-200">
-                      Modelos 3D Importados ({(project.models || []).length})
+                      3D Models Importados ({(project.models || []).length})
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {(project.models || []).map((m) => (
@@ -2822,7 +2822,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                             {m.name}
                           </div>
                           <div className="text-[10px] font-mono-tabular text-zinc-400">
-                            {m.vertexCount} vértices
+                            {m.vertexCount} vertices
                           </div>
                         </button>
                       ))}
@@ -2838,7 +2838,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setLeftDockOpen((v) => !v)}
-                  title={leftDockOpen ? 'Recolher Cena/Arquivos' : 'Expandir Cena/Arquivos'}
+                  title={leftDockOpen ? 'Collapse Scene/Files' : 'Expand Scene/Files'}
                   className="flex absolute left-0 top-1/2 -translate-y-1/2 z-20 w-3.5 h-12 rounded-r-[3px] bg-white/15 hover:bg-white/30 text-white/80 items-center justify-center cursor-pointer transition-colors"
                 >
                   {leftDockOpen ? (
@@ -2850,7 +2850,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setRightDockOpen((v) => !v)}
-                  title={rightDockOpen ? 'Recolher Inspetor' : 'Expandir Inspetor'}
+                  title={rightDockOpen ? 'Collapse Inspector' : 'Expand Inspector'}
                   className="flex absolute right-0 top-1/2 -translate-y-1/2 z-20 w-3.5 h-12 rounded-l-[3px] bg-white/15 hover:bg-white/30 text-white/80 items-center justify-center cursor-pointer transition-colors"
                 >
                   {rightDockOpen ? (
@@ -2922,7 +2922,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => moveMobilePanelSide(activePanel, 'left')}
-                        title="Mover para Esquerda"
+                        title="Move Left"
                         className={`w-7 h-7 rounded-[2px] flex items-center justify-center cursor-pointer ${
                           activeSide === 'left'
                             ? 'bg-white text-[#070709]'
@@ -2934,7 +2934,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => moveMobilePanelSide(activePanel, 'bottom')}
-                        title="Mover para Baixo"
+                        title="Move Down"
                         className={`w-7 h-7 rounded-[2px] flex items-center justify-center cursor-pointer ${
                           activeSide === 'bottom'
                             ? 'bg-white text-[#070709]'
@@ -2946,7 +2946,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => moveMobilePanelSide(activePanel, 'right')}
-                        title="Mover para Direita"
+                        title="Move to Right"
                         className={`w-7 h-7 rounded-[2px] flex items-center justify-center cursor-pointer ${
                           activeSide === 'right'
                             ? 'bg-white text-[#070709]'
@@ -2959,7 +2959,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     <button
                       type="button"
                       onClick={minimizeActivePanel}
-                      title="Minimizar para lateral"
+                      title="Minimize to side"
                       className="w-7 h-7 rounded-[3px] bg-[#14141A] text-zinc-200 flex items-center justify-center cursor-pointer"
                     >
                       {activeSide === 'left' ? (
@@ -2973,7 +2973,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => setActivePanel(null)}
-                      title="Fechar painel"
+                      title="Close panel"
                       className="w-7 h-7 rounded-[3px] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
                     >
                       <X className="w-4 h-4" />
@@ -2989,13 +2989,13 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           </div>
           </div>
 
-          {/* WIDE LOWER DOCK AREA (Spans Left Cena + Center 3D Viewport for spacious Arquivos & Materiais) */}
+          {/* WIDE LOWER DOCK AREA (Spans Left Scene + Center 3D Viewport for spacious Files & Materials) */}
           {!isViewportExpanded && bottomDockTab && (
             <>
               <div
                 role="separator"
                 aria-orientation="horizontal"
-                title="Arraste para redimensionar Arquivos / Materiais"
+                title="Drag to resize Files / Materials"
                 onPointerDown={(e) => {
                   e.preventDefault();
                   const container = leftCenterColRef.current;
@@ -3032,10 +3032,10 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   <div className="h-full flex items-stretch gap-0.5 overflow-x-auto no-scrollbar">
                     {(
                       [
-                        { id: 'assets', label: 'Arquivos' },
-                        { id: 'materials', label: 'Materiais' },
-                        { id: 'console', label: 'Saída' },
-                        { id: 'animation', label: 'Animação' },
+                        { id: 'assets', label: 'Files' },
+                        { id: 'materials', label: 'Materials' },
+                        { id: 'console', label: 'Output' },
+                        { id: 'animation', label: 'Animation' },
                       ] as const
                     ).map((t) => (
                       <button
@@ -3059,7 +3059,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => setBottomDockExpanded((v) => !v)}
-                      title={bottomDockExpanded ? 'Altura normal' : 'Expandir painel'}
+                      title={bottomDockExpanded ? 'Normal height' : 'Expand panel'}
                       className="w-5 h-5 rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer transition-colors"
                     >
                       {bottomDockExpanded ? (
@@ -3071,7 +3071,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => setBottomDockTab(null)}
-                      title="Recolher painel inferior"
+                      title="Collapse bottom panel"
                       className="w-5 h-5 rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer transition-colors"
                     >
                       <X className="w-3 h-3" />
@@ -3117,7 +3117,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     : 'border-t-transparent text-zinc-400 hover:text-zinc-100'
                 }`}
               >
-                <span>Arquivos</span>
+                <span>Files</span>
               </button>
 
               <button
@@ -3129,7 +3129,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     : 'border-t-transparent text-zinc-400 hover:text-zinc-100'
                 }`}
               >
-                <span>Materiais</span>
+                <span>Materials</span>
               </button>
 
               <button
@@ -3141,7 +3141,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                     : 'border-t-transparent text-zinc-400 hover:text-zinc-100'
                 }`}
               >
-                <span>Saída</span>
+                <span>Output</span>
                 {(errorCount > 0 || warnCount > 0) && (
                   <span
                     className={`font-mono-tabular text-[10px] ${
@@ -3163,7 +3163,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 }`}
               >
                 <Film className="w-3 h-3" />
-                <span>Animação</span>
+                <span>Animation</span>
               </button>
 
               <button
@@ -3188,19 +3188,19 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           </footer>
         </div>
 
-        {/* RIGHT DOCK COLUMN: Full-Height Inspetor */}
+        {/* RIGHT DOCK COLUMN: Full-Height Inspector */}
         {!isViewportExpanded && rightDockOpen && (
           <aside className="flex w-[198px] sm:w-[224px] md:w-[252px] lg:w-[278px] shrink-0 bg-[#0B0B0F] border-l border-white/10 flex-col min-h-0 overflow-hidden">
             <div className="h-8 bg-[#07070A] border-b border-white/10 flex items-center justify-between pr-1 shrink-0">
               <div className="h-full flex items-stretch">
                 <div className="px-3 h-full flex items-center text-xs bg-[#0B0B0F] text-white font-semibold border-t-2 border-t-white">
-                  Inspetor
+                  Inspector
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setRightDockOpen(false)}
-                title="Recolher Inspetor"
+                title="Collapse Inspector"
                 className="w-6 h-6 rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -3217,11 +3217,11 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
       <footer className="hidden h-12 bg-[#060608] border-t border-white/10 grid-cols-5 divide-x divide-white/8 shrink-0 z-40">
         {(
           [
-            { id: 'hierarchy', label: 'Cena', icon: Box },
-            { id: 'inspector', label: 'Inspetor', icon: Sliders },
-            { id: 'assets', label: 'Arquivos', icon: Package },
+            { id: 'hierarchy', label: 'Scene', icon: Box },
+            { id: 'inspector', label: 'Inspector', icon: Sliders },
+            { id: 'assets', label: 'Files', icon: Package },
             { id: 'materials', label: 'Shader', icon: Palette },
-            { id: 'console', label: 'Saída', icon: Terminal },
+            { id: 'console', label: 'Output', icon: Terminal },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -3273,7 +3273,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
 
             <div className="space-y-1.5">
               <div className="text-[10px] font-mono-tabular text-zinc-400">
-                Projeto & Cena
+                Project & Scene
               </div>
               <button
                 type="button"
@@ -3284,7 +3284,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-white text-[#070709] text-xs font-semibold flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                Salvar Projeto
+                Save Project
               </button>
               <button
                 type="button"
@@ -3295,7 +3295,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Nova Cena
+                New Scene
               </button>
               <button
                 type="button"
@@ -3307,7 +3307,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Film className="w-3.5 h-3.5" />
-                Abrir Estúdio de Animação
+                Open Animation Studio
               </button>
               <button
                 type="button"
@@ -3318,13 +3318,13 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <GitBranch className="w-3.5 h-3.5" />
-                Programação Visual (Blueprints)
+                Scripting Visual (Blueprints)
               </button>
             </div>
 
             <div className="space-y-1.5 pt-2 border-t border-white/10">
               <div className="text-[10px] font-mono-tabular text-zinc-400">
-                Edição
+                Edit
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
@@ -3337,7 +3337,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   className="h-9 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
-                  Desfazer
+                  Undo
                 </button>
                 <button
                   type="button"
@@ -3349,14 +3349,14 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   className="h-9 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Redo2 className="w-3.5 h-3.5" />
-                  Refazer
+                  Redo
                 </button>
               </div>
             </div>
 
             <div className="space-y-1.5 pt-2 border-t border-white/10">
               <div className="text-[10px] font-mono-tabular text-zinc-400">
-                Arquivos & Importação
+                Files & Import
               </div>
               <button
                 type="button"
@@ -3367,7 +3367,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
-                Importar Modelo 3D (.fbx / .obj / .glb)
+                Import 3D Model (.fbx / .obj / .glb)
               </button>
 
               <button
@@ -3379,7 +3379,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
-                Importar Textura (.png / .jpg / .webp)
+                Import Texture (.png / .jpg / .webp)
               </button>
 
               <button
@@ -3391,7 +3391,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-white text-[#070709] text-xs font-semibold flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                Salvar Projeto{hasUnsavedChanges ? ' (*)' : ''}
+                Save Project{hasUnsavedChanges ? ' (*)' : ''}
               </button>
 
               <button
@@ -3403,7 +3403,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Package className="w-3.5 h-3.5" />
-                Importar Godot 4 / .bm / ZIP
+                Import Godot 4 / .bm / ZIP
               </button>
 
               <button
@@ -3413,7 +3413,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   void downloadProjectAsBm(project).then((rep) =>
                     pushLog({
                       level: 'info',
-                      message: `Exportado ${rep.outputName} (${rep.rawFileCount} res:// preservados).`,
+                      message: `Exported ${rep.outputName} (${rep.rawFileCount} res:// preserved).`,
                       source: 'BM',
                     })
                   );
@@ -3421,7 +3421,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                Exportar Projeto (.bm)
+                Export Project (.bm)
               </button>
 
               <button
@@ -3431,7 +3431,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                   void downloadProjectAsGodotZip(project).then((rep) =>
                     pushLog({
                       level: 'info',
-                      message: `Exportado Godot 4: ${rep.outputName}.`,
+                      message: `Exported Godot 4: ${rep.outputName}.`,
                       source: 'Godot4',
                     })
                   );
@@ -3439,7 +3439,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Package className="w-3.5 h-3.5" />
-                Exportar Godot 4 (.zip / .godot)
+                Export Godot 4 (.zip / .godot)
               </button>
 
               <button
@@ -3451,7 +3451,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5" />
-                Conversor .bm ↔ .godot
+                .bm ↔ .godot Converter
               </button>
 
               <button
@@ -3464,7 +3464,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Package className="w-3.5 h-3.5" />
-                Exportar Build Nativa (Android / iOS / PC)
+                Export Native Build (Android / iOS / PC)
               </button>
 
               <button
@@ -3476,7 +3476,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                Baixar Backup .pixelproj.json
+                Download Backup .pixelproj.json
               </button>
 
               <button
@@ -3504,7 +3504,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             {(pluginRegistry.tools.length > 0 || pluginRegistry.customTypes.length > 0) && (
               <div className="space-y-1.5 pt-2 border-t border-white/10">
                 <div className="text-[10px] font-mono-tabular text-zinc-400">
-                  Plugins Ativos
+                  Active Plugins
                 </div>
                 {pluginRegistry.tools.map((tool) => (
                   <button
@@ -3541,7 +3541,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
 
             <div className="space-y-1.5 pt-2 border-t border-white/10">
               <div className="text-[10px] font-mono-tabular text-zinc-400">
-                Configurações & Painéis
+                Settings & Panels
               </div>
               <button
                 type="button"
@@ -3553,7 +3553,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-white flex items-center gap-2 cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5" />
-                Configurações do Projeto
+                Project Settings
               </button>
 
               <button
@@ -3568,7 +3568,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="hidden sm:flex w-full h-9 px-3 rounded-[3px] bg-[#131319] border border-white/12 text-xs text-zinc-200 items-center gap-2 cursor-pointer"
               >
                 <PanelLeft className="w-3.5 h-3.5" />
-                Restaurar Layout de Painéis
+                Reset Panel Layout
               </button>
 
               <button
@@ -3581,7 +3581,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
                 className="w-full h-9 px-3 rounded-[3px] bg-[#131319] hover:bg-white/10 border border-white/15 text-xs text-zinc-200 flex items-center gap-2 cursor-pointer"
               >
                 <FolderOpen className="w-3.5 h-3.5" />
-                Sair para Lista de Projetos
+                Exit to Project List
               </button>
             </div>
           </div>
@@ -3594,7 +3594,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
           <div className="w-full max-w-2xl h-[88dvh] bg-[#0B0B0E] border border-white/15 rounded-[4px] overflow-hidden flex flex-col">
             <div className="h-10 px-3.5 border-b border-white/10 bg-[#070709] flex items-center justify-between shrink-0">
               <span className="font-display text-xs font-bold text-white">
-                Configurações — {project.name}
+                Settings — {project.name}
               </span>
               <button
                 type="button"
@@ -3723,7 +3723,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             );
             pushLog({
               level: 'info',
-              message: `Importação concluída: ${res.scenes.length} cena(s) (${totalSceneObjs} nós), ${res.models.length} modelo(s), ${res.textures.length} textura(s), ${res.projectFiles.length} res://.`,
+              message: `Import complete: ${res.scenes.length} scene(s) (${totalSceneObjs} nodes), ${res.models.length} model(s), ${res.textures.length} texture(s), ${res.projectFiles.length} res://.`,
               source: 'Importer',
             });
           }}
@@ -3738,7 +3738,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
             onSaveProject(converted);
             pushLog({
               level: 'info',
-              message: `Projeto "${converted.name}" carregado (${(converted.projectFiles || []).length} res://).`,
+              message: `Project "${converted.name}" loaded (${(converted.projectFiles || []).length} res://).`,
               source: 'BM',
             });
           }}

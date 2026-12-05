@@ -133,7 +133,7 @@ export const PixelColorPicker: React.FC<PixelColorPickerProps> = ({
   value,
   onChange,
   disabled = false,
-  label = 'Seletor de Cor',
+  label = 'Color Picker',
   showHex = false,
   size = 'sm',
   className = '',
@@ -387,7 +387,7 @@ export const PixelColorPicker: React.FC<PixelColorPickerProps> = ({
                   <button
                     type="button"
                     onClick={handleEyeDropper}
-                    title="Conta-gotas"
+                    title="Eyedropper"
                     className="w-5 h-5 rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
                   >
                     <Pipette className="w-3 h-3" />
@@ -396,7 +396,7 @@ export const PixelColorPicker: React.FC<PixelColorPickerProps> = ({
                 <button
                   type="button"
                   onClick={() => onChange(initialHex)}
-                  title="Restaurar cor anterior"
+                  title="Restore previous color"
                   className="w-5 h-5 rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
@@ -404,7 +404,7 @@ export const PixelColorPicker: React.FC<PixelColorPickerProps> = ({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  title="Fechar"
+                  title="Close"
                   className="w-5 h-5 rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-3 h-3" />
@@ -456,7 +456,7 @@ export const PixelColorPicker: React.FC<PixelColorPickerProps> = ({
                   <button
                     type="button"
                     onClick={() => onChange(initialHex)}
-                    title={`Anterior: ${initialHex.toUpperCase()}`}
+                    title={`Previous: ${initialHex.toUpperCase()}`}
                     style={{ backgroundColor: initialHex }}
                     className="w-1/2 h-full cursor-pointer"
                   />

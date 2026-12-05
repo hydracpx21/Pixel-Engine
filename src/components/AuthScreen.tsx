@@ -56,7 +56,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
     if (mode === 'register') {
       if (password !== confirmPassword) {
-        setError('As senhas digitadas não coincidem.');
+        setError('The passwords do not match.');
         return;
       }
       setSubmitting(true);
@@ -94,17 +94,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   return (
     <div className="h-[100dvh] w-full bg-[#050507] text-zinc-100 overflow-x-hidden overflow-y-auto lg:overflow-hidden pt-safe pb-safe">
       <div className="min-h-full lg:h-full w-full flex flex-col overflow-hidden">
-        {/* Top Window Chrome Bar matching Pixel Studio Pictures shell */}
+        {/* Top Window Chrome Bar matching Pixel Engine shell */}
         <header className="h-11 sm:h-10 px-4 bg-[#060608] border-b border-white/10 flex items-center justify-between gap-2 shrink-0 select-none">
           <div className="flex items-center gap-2.5 min-w-0">
             <PixelLogoMark className="w-4 h-4 text-white shrink-0" />
             <span className="font-display text-xs font-semibold text-zinc-200 tracking-tight truncate">
-              Pixel Studio Pictures
+              Pixel Engine
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="hidden sm:inline text-[11px] text-zinc-500">
-              Autenticação · Login Permanente
+              Authentication · Persistent Login
             </span>
           </div>
         </header>
@@ -145,10 +145,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
               <div>
                 <div className="font-display text-sm font-bold tracking-[0.22em] text-white">
-                  PIXEL STUDIO PICTURES
+                  PIXEL ENGINE
                 </div>
                 <div className="text-xs text-zinc-400">
-                  Estúdio Profissional 2D & 3D
+                  Professional 2D & 3D Studio
                 </div>
               </div>
             </motion.div>
@@ -160,36 +160,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               className="relative z-10 max-w-xl space-y-5"
             >
               <h1 className="font-display text-4xl lg:text-5xl font-bold tracking-tight text-white leading-[1.08]">
-                Construa mundos reais com pipeline gráfico Forward+.
+                Build real worlds with a Forward+ graphics pipeline.
               </h1>
               <p className="text-sm lg:text-base text-zinc-300 leading-relaxed max-w-lg">
-                Acesse seus projetos locais, importe modelos FBX, OBJ, GLTF e
-                GLB, edite materiais PBR e teste física e scripts C# e
-                JavaScript em tempo real.
+                Access your local projects, import FBX, OBJ, GLTF and
+                GLB models, edit PBR materials and test physics and C#/
+                JavaScript scripts in real time.
               </p>
 
               <div className="pt-2 grid grid-cols-2 gap-x-8 gap-y-3 border-t border-white/10 text-xs text-zinc-300">
                 <div>
-                  <span className="text-white font-medium">Renderização GPU</span>
+                  <span className="text-white font-medium">GPU Rendering</span>
                   <span className="text-zinc-500"> · WebGL2 & PBR</span>
                 </div>
                 <div>
-                  <span className="text-white font-medium">Modelos 3D</span>
+                  <span className="text-white font-medium">3D Models</span>
                   <span className="text-zinc-500"> · FBX, OBJ, GLTF, GLB</span>
                 </div>
                 <div>
-                  <span className="text-white font-medium">Física Integrada</span>
-                  <span className="text-zinc-500"> · AABB & Esfera</span>
+                  <span className="text-white font-medium">Built-in Physics</span>
+                  <span className="text-zinc-500"> · AABB & Sphere</span>
                 </div>
                 <div>
-                  <span className="text-white font-medium">Programação</span>
+                  <span className="text-white font-medium">Scripting</span>
                   <span className="text-zinc-500"> · C# & JavaScript</span>
                 </div>
               </div>
             </motion.div>
 
             <div className="relative z-10 flex items-center justify-between text-[11px] text-zinc-500 border-t border-white/10 pt-4">
-              <span>Pixel Studio Pictures · Arquitetura Horizontal</span>
+              <span>Pixel Engine · Horizontal Architecture</span>
               <span className="font-mono-tabular">v2.4 · Forward+</span>
             </div>
           </section>
@@ -208,22 +208,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
                 <div>
                   <div className="font-display text-sm font-bold tracking-[0.18em] text-white">
-                    PIXEL STUDIO PICTURES
+                    PIXEL ENGINE
                   </div>
                   <div className="text-[11px] text-zinc-400">
-                    Versão Mobile & PC · Forward+
+                    Mobile & PC Version · Forward+
                   </div>
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
-                  {mode === 'login' ? 'Entrar na sua conta' : 'Criar nova conta'}
+                  {mode === 'login' ? 'Sign in to your account' : 'Create a new account'}
                 </h2>
                 <p className="text-xs text-zinc-400">
                   {mode === 'login'
-                    ? 'Seu login fica salvo para não perder seus projetos.'
-                    : 'Cadastre seu perfil de desenvolvedor para iniciar seus jogos.'}
+                    ? 'Your login is saved so you do not lose your projects.'
+                    : 'Create your developer profile to start making games.'}
                 </p>
               </div>
 
@@ -249,7 +249,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       : 'text-zinc-400 hover:text-white font-medium'
                   }`}
                 >
-                  Cadastro
+                  Sign Up
                 </button>
               </div>
 
@@ -265,7 +265,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <>
                     <label className="block space-y-1.5">
                       <span className="text-xs font-medium text-zinc-300">
-                        Nome completo
+                        Full name
                       </span>
                       <div className="relative">
                         <User className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -274,7 +274,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           required
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder="Ex: Lucas Andrade"
+                          placeholder="e.g. Lucas Andrade"
                           className="w-full h-10 pl-9 pr-3 rounded-lg bg-[#0B0B0E] border border-white/12 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/35"
                         />
                       </div>
@@ -282,9 +282,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
                     <label className="block space-y-1.5">
                       <span className="text-xs font-medium text-zinc-300">
-                        Estúdio ou Equipe{' '}
+                        Studio or Team{' '}
                         <span className="text-zinc-500 font-normal">
-                          (opcional)
+                          (optional)
                         </span>
                       </span>
                       <div className="relative">
@@ -293,7 +293,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           type="text"
                           value={studio}
                           onChange={(e) => setStudio(e.target.value)}
-                          placeholder="Ex: Vertex Interactive"
+                          placeholder="e.g. Vertex Interactive"
                           className="w-full h-10 pl-9 pr-3 rounded-lg bg-[#0B0B0E] border border-white/12 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/35"
                         />
                       </div>
@@ -312,7 +312,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="voce@estudio.com"
+                      placeholder="you@studio.com"
                       className="w-full h-10 pl-9 pr-3 rounded-lg bg-[#0B0B0E] border border-white/12 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/35"
                     />
                   </div>
@@ -320,7 +320,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium text-zinc-300">
-                    Senha
+                    Password
                   </span>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -332,8 +332,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={
                         mode === 'register'
-                          ? 'Mínimo 6 caracteres'
-                          : 'Digite sua senha'
+                          ? 'Minimum 6 characters'
+                          : 'Enter your password'
                       }
                       className="w-full h-10 pl-9 pr-10 rounded-lg bg-[#0B0B0E] border border-white/12 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/35"
                     />
@@ -341,7 +341,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={
-                        showPassword ? 'Ocultar senha' : 'Mostrar senha'
+                        showPassword ? 'Hide password' : 'Show password'
                       }
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-200 cursor-pointer"
                     >
@@ -357,7 +357,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 {mode === 'register' && (
                   <label className="block space-y-1.5">
                     <span className="text-xs font-medium text-zinc-300">
-                      Confirmar senha
+                      Confirm password
                     </span>
                     <div className="relative">
                       <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -367,7 +367,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         minLength={6}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repita a senha"
+                        placeholder="Repeat the password"
                         className="w-full h-10 pl-9 pr-3 rounded-lg bg-[#0B0B0E] border border-white/12 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/35"
                       />
                     </div>
@@ -381,10 +381,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 >
                   <span>
                     {submitting
-                      ? 'Validando...'
+                      ? 'Validating...'
                       : mode === 'login'
-                      ? 'Entrar na Pixel Studio Pictures'
-                      : 'Criar Conta e Entrar'}
+                      ? 'Sign in to Pixel Engine'
+                      : 'Create Account and Sign In'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -393,8 +393,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <div className="pt-4 border-t border-white/10 text-xs text-zinc-400 flex items-center justify-between">
                 <span>
                   {mode === 'login'
-                    ? 'Ainda não possui conta?'
-                    : 'Já possui uma conta?'}
+                    ? "Don't have an account yet?"
+                    : 'Already have an account?'}
                 </span>
                 <button
                   type="button"
@@ -403,7 +403,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   }
                   className="text-white font-semibold hover:underline cursor-pointer"
                 >
-                  {mode === 'login' ? 'Fazer Cadastro' : 'Ir para Login'}
+                  {mode === 'login' ? 'Sign Up' : 'Go to Login'}
                 </button>
               </div>
 
@@ -413,7 +413,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   onClick={() => setLegalDoc('terms')}
                   className="hover:text-zinc-200 hover:underline cursor-pointer"
                 >
-                  Termos de Uso
+                  Terms of Use
                 </button>
                 <span aria-hidden="true">·</span>
                 <button
@@ -421,7 +421,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   onClick={() => setLegalDoc('privacy')}
                   className="hover:text-zinc-200 hover:underline cursor-pointer"
                 >
-                  Política de Privacidade
+                  Privacy Policy
                 </button>
               </div>
             </motion.div>

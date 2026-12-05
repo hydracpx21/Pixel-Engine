@@ -17,12 +17,12 @@ export const METRIC_STANDARDS = {
 } as const;
 
 export const METRIC_PRESET_LABELS: Record<MetricScaleCategory, string> = {
-  auto: 'Auto (Métrico Real)',
-  humanoid: 'Humanoide (1.80m)',
-  car: 'Carro (4.50m)',
-  door: 'Porta (2.20m)',
-  stairs: 'Escada (0.18m/degrau)',
-  generic: 'Unidade Real (m/cm/mm)',
+  auto: 'Auto (Real Metric)',
+  humanoid: 'Humanoid (1.80m)',
+  car: 'Car (4.50m)',
+  door: 'Door (2.20m)',
+  stairs: 'Stairs (0.18m/step)',
+  generic: 'Real Unit (m/cm/mm)',
 };
 
 function tokenizeName(raw: string): string[] {
@@ -311,7 +311,7 @@ export function computeRealWorldMetricScale(
       scaleFactor: 1,
       targetSize: { x: 1, y: 1, z: 1 },
       appliedCategory: category === 'auto' ? 'generic' : category,
-      summary: '1.00m (padrão)',
+      summary: '1.00m (default)',
     };
   }
 

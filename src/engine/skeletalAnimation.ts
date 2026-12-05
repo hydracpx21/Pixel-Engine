@@ -21,27 +21,27 @@ export interface HumanoidBoneSpec {
 export const HUMANOID_BONE_SPECS: HumanoidBoneSpec[] = [
   { name: 'Hips', label: 'Quadril (Hips)', parent: null, offset: [0, 0.96, 0] },
   { name: 'Spine', label: 'Coluna (Spine)', parent: 'Hips', offset: [0, 0.22, 0] },
-  { name: 'Chest', label: 'Tórax (Chest)', parent: 'Spine', offset: [0, 0.24, 0] },
-  { name: 'Neck', label: 'Pescoço (Neck)', parent: 'Chest', offset: [0, 0.19, 0] },
-  { name: 'Head', label: 'Cabeça (Head)', parent: 'Neck', offset: [0, 0.14, 0] },
+  { name: 'Chest', label: 'Chest', parent: 'Spine', offset: [0, 0.24, 0] },
+  { name: 'Neck', label: 'Neck', parent: 'Chest', offset: [0, 0.19, 0] },
+  { name: 'Head', label: 'Head', parent: 'Neck', offset: [0, 0.14, 0] },
 
-  { name: 'LeftShoulder', label: 'Ombro Esq.', parent: 'Chest', offset: [-0.14, 0.14, 0] },
-  { name: 'LeftUpperArm', label: 'Braço Esq.', parent: 'LeftShoulder', offset: [-0.1, 0, 0] },
-  { name: 'LeftLowerArm', label: 'Antebraço Esq.', parent: 'LeftUpperArm', offset: [-0.27, 0, 0] },
-  { name: 'LeftHand', label: 'Mão Esq.', parent: 'LeftLowerArm', offset: [-0.24, 0, 0] },
+  { name: 'LeftShoulder', label: 'Left Shoulder', parent: 'Chest', offset: [-0.14, 0.14, 0] },
+  { name: 'LeftUpperArm', label: 'Left Arm', parent: 'LeftShoulder', offset: [-0.1, 0, 0] },
+  { name: 'LeftLowerArm', label: 'Left Forearm', parent: 'LeftUpperArm', offset: [-0.27, 0, 0] },
+  { name: 'LeftHand', label: 'Left Hand', parent: 'LeftLowerArm', offset: [-0.24, 0, 0] },
 
-  { name: 'RightShoulder', label: 'Ombro Dir.', parent: 'Chest', offset: [0.14, 0.14, 0] },
-  { name: 'RightUpperArm', label: 'Braço Dir.', parent: 'RightShoulder', offset: [0.1, 0, 0] },
-  { name: 'RightLowerArm', label: 'Antebraço Dir.', parent: 'RightUpperArm', offset: [0.27, 0, 0] },
-  { name: 'RightHand', label: 'Mão Dir.', parent: 'RightLowerArm', offset: [0.24, 0, 0] },
+  { name: 'RightShoulder', label: 'Right Shoulder', parent: 'Chest', offset: [0.14, 0.14, 0] },
+  { name: 'RightUpperArm', label: 'Right Arm', parent: 'RightShoulder', offset: [0.1, 0, 0] },
+  { name: 'RightLowerArm', label: 'Right Forearm', parent: 'RightUpperArm', offset: [0.27, 0, 0] },
+  { name: 'RightHand', label: 'Right Hand', parent: 'RightLowerArm', offset: [0.24, 0, 0] },
 
   { name: 'LeftUpperLeg', label: 'Coxa Esq.', parent: 'Hips', offset: [-0.11, -0.04, 0] },
   { name: 'LeftLowerLeg', label: 'Canela Esq.', parent: 'LeftUpperLeg', offset: [0, -0.43, 0] },
-  { name: 'LeftFoot', label: 'Pé Esq.', parent: 'LeftLowerLeg', offset: [0, -0.43, 0] },
+  { name: 'LeftFoot', label: 'Left Foot', parent: 'LeftLowerLeg', offset: [0, -0.43, 0] },
 
   { name: 'RightUpperLeg', label: 'Coxa Dir.', parent: 'Hips', offset: [0.11, -0.04, 0] },
   { name: 'RightLowerLeg', label: 'Canela Dir.', parent: 'RightUpperLeg', offset: [0, -0.43, 0] },
-  { name: 'RightFoot', label: 'Pé Dir.', parent: 'RightLowerLeg', offset: [0, -0.43, 0] },
+  { name: 'RightFoot', label: 'Right Foot', parent: 'RightLowerLeg', offset: [0, -0.43, 0] },
 ];
 
 export interface BuiltRiggedNode {
@@ -1302,7 +1302,7 @@ export async function importAnimationJsonFile(file: File): Promise<AnimationClip
   const txt = await file.text();
   const parsed = JSON.parse(txt) as AnimationClipAsset;
   if (!parsed || !Array.isArray(parsed.tracks)) {
-    throw new Error(`Arquivo "${file.name}" não é um recurso .anim.json válido.`);
+    throw new Error(`File "${file.name}" is not a valid .anim.json asset.`);
   }
   return {
     ...parsed,

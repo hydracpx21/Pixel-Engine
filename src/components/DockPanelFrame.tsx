@@ -43,11 +43,11 @@ export const PANEL_METADATA: Record<
   StudioPanelId,
   { title: string; shortTitle: string; icon: React.ComponentType<{ className?: string }> }
 > = {
-  hierarchy: { title: 'Hierarquia de Cena', shortTitle: 'Hierarquia', icon: Box },
-  inspector: { title: 'Inspetor', shortTitle: 'Inspetor', icon: Sliders },
+  hierarchy: { title: 'Scene Hierarchy', shortTitle: 'Hierarchy', icon: Box },
+  inspector: { title: 'Inspector', shortTitle: 'Inspector', icon: Sliders },
   assets: { title: 'Assets Browser', shortTitle: 'Assets', icon: Box },
   console: { title: 'Console', shortTitle: 'Console', icon: Terminal },
-  materials: { title: 'Materiais PBR & Shaders', shortTitle: 'Materiais', icon: Palette },
+  materials: { title: 'PBR Materials & Shaders', shortTitle: 'Materials', icon: Palette },
 };
 
 export const DEFAULT_DOCK_LAYOUT: DockLayoutMap = {
@@ -109,7 +109,7 @@ export function loadDockLayout(): DockLayoutMap {
         merged[key] = { ...DEFAULT_DOCK_LAYOUT[key], ...parsed[key] };
       }
     });
-    // Always start with Arquivos (assets) collapsed until the user opens it
+    // Always start with Files (assets) collapsed until the user opens it
     merged.assets = { ...merged.assets, open: false, minimized: false };
     return merged;
   } catch {
@@ -275,7 +275,7 @@ export const DockPanelFrame: React.FC<DockPanelFrameProps> = ({
             <button
               type="button"
               onClick={() => onMoveSide(panelId, 'bottom')}
-              title="Fixar em Baixo"
+              title="Dock at Bottom"
               className={`p-1 cursor-pointer transition-colors ${
                 state.side === 'bottom'
                   ? 'bg-[#181820] text-white border-b border-b-white'
@@ -287,7 +287,7 @@ export const DockPanelFrame: React.FC<DockPanelFrameProps> = ({
             <button
               type="button"
               onClick={() => onMoveSide(panelId, 'right')}
-              title="Fixar na Direita"
+              title="Dock at Right"
               className={`p-1 cursor-pointer transition-colors ${
                 state.side === 'right'
                   ? 'bg-[#181820] text-white border-b border-b-white'
@@ -299,7 +299,7 @@ export const DockPanelFrame: React.FC<DockPanelFrameProps> = ({
             <button
               type="button"
               onClick={() => onMoveSide(panelId, 'floating')}
-              title="Soltar como Janela Flutuante"
+              title="Undock as Floating Window"
               className={`p-1 cursor-pointer transition-colors ${
                 state.side === 'floating'
                   ? 'bg-[#181820] text-white border-b border-b-white'
@@ -315,8 +315,8 @@ export const DockPanelFrame: React.FC<DockPanelFrameProps> = ({
             onClick={() => onToggleMinimize(panelId)}
             title={
               isFloating && state.minimized
-                ? 'Restaurar janela'
-                : 'Recolher / Minimizar para lateral'
+                ? 'Restore window'
+                : 'Collapse / Minimize to side'
             }
             className="p-1 text-zinc-400 hover:text-white hover:bg-white/8 cursor-pointer"
           >
@@ -326,7 +326,7 @@ export const DockPanelFrame: React.FC<DockPanelFrameProps> = ({
           <button
             type="button"
             onClick={() => onClose(panelId)}
-            title="Fechar painel"
+            title="Close panel"
             className="p-1 text-zinc-400 hover:text-white hover:bg-white/8 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
@@ -349,7 +349,7 @@ export const DockPanelFrame: React.FC<DockPanelFrameProps> = ({
                   origH: state.height,
                 };
               }}
-              title="Redimensionar janela"
+              title="Resize window"
               className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize flex items-end justify-end p-0.5 z-30"
             >
               <span className="w-2 h-2 border-r-2 border-b-2 border-white/40" />
@@ -406,7 +406,7 @@ export const MinimizedLateralRail: React.FC<MinimizedLateralRailProps> = ({
             key={id}
             type="button"
             onClick={() => onRestorePanel(id)}
-            title={`Expandir ${meta.title}`}
+            title={`Expand ${meta.title}`}
             className={`w-7 py-2.5 px-1 bg-[#0E0E13] border border-white/12 hover:bg-[#17171F] hover:text-white text-zinc-300 flex flex-col items-center gap-2 transition-colors cursor-pointer ${
               side === 'left' ? 'border-l-2 border-l-white/70' : 'border-r-2 border-r-white/70'
             }`}

@@ -120,7 +120,7 @@ const SectionHeader: React.FC<{
         type="button"
         onClick={onRemove}
         className="text-zinc-500 hover:text-red-400 cursor-pointer"
-        title="Remover componente"
+        title="Remove component"
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>
@@ -385,7 +385,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     const clone: MaterialAsset = {
       ...activeMaterial,
       id: `mat_inst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      name: `${selectedObject.name} (Único)`,
+      name: `${selectedObject.name} (Unique)`,
       uvRepeat: activeMaterial.uvRepeat ? { ...activeMaterial.uvRepeat } : { x: 1, y: 1 },
       shaderParams: activeMaterial.shaderParams ? { ...activeMaterial.shaderParams } : undefined,
     };
@@ -441,19 +441,19 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         }}
       />
 
-      {/* Dedicated Inspetor Tab Header */}
+      {/* Dedicated Inspector Tab Header */}
       {!hideHeader && (
         <div className="h-9 px-2 border-b border-white/10 flex items-center justify-between gap-1 shrink-0 bg-[#0D0D11]">
           <div className="h-7 px-3 rounded bg-white text-[#070709] text-xs font-semibold flex items-center gap-1.5">
             <Sliders className="w-3.5 h-3.5" />
-            Inspetor
+            Inspector
           </div>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               className="text-zinc-400 hover:text-white p-1 cursor-pointer"
-              title="Ocultar Inspetor"
+              title="Hide Inspector"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -465,9 +465,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-xs text-zinc-500">
           <Box className="w-7 h-7 text-zinc-600 mb-2" />
           <p className="text-zinc-300 font-medium mb-1">
-            Nenhum objeto selecionado
+            No object selected
           </p>
-          <p>Selecione um item na Hierarquia ou clique na Viewport.</p>
+          <p>Select an item in the Hierarchy or click in the Viewport.</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3 text-xs">
@@ -492,7 +492,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     active: !selectedObject.active,
                   })
                 }
-                title={selectedObject.active ? 'Ativo' : 'Oculto'}
+                title={selectedObject.active ? 'Active' : 'Hidden'}
                 className="p-1 rounded text-zinc-300 hover:text-white cursor-pointer"
               >
                 {selectedObject.active ? (
@@ -504,7 +504,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setLocked((v) => !v)}
-                title={locked ? 'Desbloquear edição' : 'Bloquear edição'}
+                title={locked ? 'Unlock editing' : 'Lock editing'}
                 className="p-1 rounded text-zinc-300 hover:text-white cursor-pointer"
               >
                 {locked ? (
@@ -516,7 +516,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
 
             <div className="flex items-center justify-between text-[10px] font-mono-tabular text-zinc-400 px-0.5">
-              <span>Classe: {getGodotNodeClass(selectedObject, dimension)}</span>
+              <span>Class: {getGodotNodeClass(selectedObject, dimension)}</span>
               <span className="text-zinc-500 truncate max-w-[120px]">
                 #{selectedObject.id.slice(-6)}
               </span>
@@ -553,7 +553,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   })
                 }
                 options={[
-                  { value: '', label: 'Raiz da Cena' },
+                  { value: '', label: 'Scene Root' },
                   ...allObjects
                     .filter((o) => o.id !== selectedObject.id)
                     .map((o) => ({ value: o.id, label: `Pai: ${o.name}` })),
@@ -563,10 +563,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
           </div>
 
-          {/* 1. Transformação */}
+          {/* 1. Transform */}
           <div className="pb-3 border-b border-white/10">
             <SectionHeader
-              title="Transformação"
+              title="Transform"
               open={openSections.transform}
               onToggle={() => toggleSection('transform')}
             />
@@ -574,7 +574,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <div className="flex flex-col gap-2 mt-1">
                 <div>
                   <span className="text-[11px] text-zinc-400 block mb-1">
-                    Posição
+                    Position
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(['x', 'y', 'z'] as const).map((axis) => (
@@ -602,7 +602,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
                 <div>
                   <span className="text-[11px] text-zinc-400 block mb-1">
-                    Rotação
+                    Rotation
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(['x', 'y', 'z'] as const).map((axis) => (
@@ -631,7 +631,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
                 <div>
                   <span className="text-[11px] text-zinc-400 block mb-1">
-                    Escala
+                    Scale
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(['x', 'y', 'z'] as const).map((axis) => (
@@ -660,11 +660,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             )}
           </div>
 
-          {/* 2. Componentes */}
+          {/* 2. Components */}
           <div className="pb-2 border-b border-white/10">
             <div className="flex items-center justify-between mb-1.5">
               <span className="font-display text-xs font-semibold text-white">
-                Componentes
+                Components
               </span>
               <button
                 type="button"
@@ -672,7 +672,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 onClick={() => setAddCompOpen((v) => !v)}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 cursor-pointer disabled:opacity-50"
               >
-                Adicionar Componente
+                Add Component
                 <Plus className="w-3 h-3" />
               </button>
             </div>
@@ -685,7 +685,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => addComponent('mesh')}
                     className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                   >
-                    Malha (Mesh / Modelo 3D)
+                    Mesh (Mesh / 3D Model)
                   </button>
                 )}
                 {!selectedObject.rigidbody && (
@@ -694,7 +694,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => addComponent('rigidbody')}
                     className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                   >
-                    Física (RigidBody + Colisor)
+                    Physics (RigidBody + Collider)
                   </button>
                 )}
                 {!selectedObject.collider && (
@@ -703,7 +703,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => addComponent('collider')}
                     className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                   >
-                    Colisor Independente (Collider)
+                    Independent Collider
                   </button>
                 )}
                 {!selectedObject.skeletonRig && (
@@ -712,7 +712,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => addComponent('skeleton')}
                     className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                   >
-                    Esqueleto & Rigging (Skeleton3D)
+                    Skeleton & Rigging (Skeleton3D)
                   </button>
                 )}
                 {!selectedObject.animationPlayer && (
@@ -721,7 +721,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => addComponent('animationPlayer')}
                     className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                   >
-                    AnimationPlayer (Timeline & Trilhas)
+                    AnimationPlayer (Timeline & Tracks)
                   </button>
                 )}
                 {!selectedObject.animationTree && (
@@ -739,7 +739,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => addComponent('blueprint')}
                     className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                   >
-                    Blueprint Visual (UE5 Nós)
+                    Visual Blueprint (UE5 Nodes)
                   </button>
                 )}
                 {!selectedObject.script && (
@@ -760,18 +760,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   selectedObject.blueprint &&
                   selectedObject.script && (
                     <span className="px-3 py-1.5 text-[11px] text-zinc-400">
-                      Todos os componentes principais adicionados.
+                      All main components added.
                     </span>
                   )}
               </div>
             )}
 
-            {/* Inline SkeletonRig Summary inside Componentes */}
+            {/* Inline SkeletonRig Summary inside Components */}
             {selectedObject.skeletonRig && (
               <div className="mt-2 rounded bg-[#08080B] border border-white/10 p-2.5 flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-zinc-200">
-                    Esqueleto & Rigging
+                    Skeleton & Rigging
                   </span>
                   <button
                     type="button"
@@ -780,14 +780,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       onUpdateObject({ ...selectedObject, skeletonRig: undefined })
                     }
                     className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                    title="Remover Esqueleto"
+                    title="Remove Skeleton"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-zinc-400 shrink-0">Clipe</span>
+                  <span className="text-zinc-400 shrink-0">Clip</span>
                   <PixelSelect
                     disabled={locked}
                     value={selectedObject.skeletonRig.activeClipId || ''}
@@ -801,7 +801,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       })
                     }
                     options={[
-                      { value: '', label: 'Pose Manual / T-Pose' },
+                      { value: '', label: 'Manual Pose / T-Pose' },
                       ...animations.map((c) => ({
                         value: c.id,
                         label: `${c.name} (${c.duration.toFixed(1)}s)`,
@@ -828,7 +828,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       }
                       className="accent-white"
                     />
-                    Mostrar Ossos
+                    Show Bones
                   </label>
 
                   {onOpenAnimationStudio && (
@@ -860,7 +860,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       })
                     }
                     className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                    title="Remover AnimationPlayer"
+                    title="Remove AnimationPlayer"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -878,7 +878,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     })
                   }
                   options={[
-                    { value: '', label: 'Sem Clipe Ativo' },
+                    { value: '', label: 'No Active Clip' },
                     ...animations.map((c) => ({
                       value: c.id,
                       label: `${c.name} (${c.duration.toFixed(1)}s)`,
@@ -892,7 +892,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={onOpenAnimationStudio}
                     className="h-7 px-2 rounded bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 cursor-pointer"
                   >
-                    Abrir Timeline / Trilhas
+                    Open Timeline / Tracks
                   </button>
                 )}
               </div>
@@ -914,7 +914,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       })
                     }
                     className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                    title="Remover AnimationTree"
+                    title="Remove AnimationTree"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -940,7 +940,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </div>
             )}
 
-            {/* Inline Blueprint (UE5 Visual Nodes) inside Componentes */}
+            {/* Inline Blueprint (UE5 Visual Nodes) inside Components */}
             {selectedObject.blueprint && (
               <div className="mt-2 rounded bg-[#08080B] border border-white/10 p-2.5 flex flex-col gap-2">
                 <div className="flex items-center justify-between">
@@ -957,14 +957,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       })
                     }
                     className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                    title="Remover Blueprint"
+                    title="Remove Blueprint"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </div>
 
                 <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                  <span>Ativo no Play Mode</span>
+                  <span>Active in Play Mode</span>
                   <input
                     type="checkbox"
                     disabled={locked}
@@ -998,9 +998,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     blueprints.length > 0
                       ? blueprints.map((b) => ({
                           value: b.id,
-                          label: `${b.name} (${b.nodes.length} nós)`,
+                          label: `${b.name} (${b.nodes.length} nodes)`,
                         }))
-                      : [{ value: '', label: 'Nenhum Blueprint no projeto' }]
+                      : [{ value: '', label: 'No Blueprint in the project' }]
                   }
                   className="w-full h-7 px-2 rounded"
                 />
@@ -1013,7 +1013,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     }
                     className="h-7 px-2 rounded bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 cursor-pointer"
                   >
-                    Abrir Grafo Blueprint (UE5)
+                    Open Blueprint Graph (UE5)
                   </button>
                 )}
               </div>
@@ -1025,7 +1025,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-zinc-200 inline-flex items-center gap-1.5">
                     <Code2 className="w-3 h-3" />
-                    Script Anexado
+                    Attached Script
                   </span>
                   <button
                     type="button"
@@ -1034,7 +1034,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       onUpdateObject({ ...selectedObject, script: undefined })
                     }
                     className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                    title="Remover Script"
+                    title="Remove Script"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -1064,7 +1064,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                               : 'JS'
                           }]`,
                         }))
-                      : [{ value: '', label: 'Nenhum script no projeto' }]
+                      : [{ value: '', label: 'No script in the project' }]
                   }
                   className="w-full h-7 px-2 rounded"
                 />
@@ -1075,18 +1075,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => onOpenScript(selectedObject.script!.scriptId)}
                     className="h-7 px-2 rounded bg-[#16161F] border border-white/15 text-zinc-100 hover:bg-white hover:text-[#070709] text-[11px] font-medium cursor-pointer transition-colors"
                   >
-                    Editar Script
+                    Edit Script
                   </button>
                 )}
               </div>
             )}
 
-            {/* Inline Terrain Streaming / World Partition inside Componentes */}
+            {/* Inline Terrain Streaming / World Partition inside Components */}
             {selectedObject.terrain && (
               <div className="mt-2 rounded bg-[#08080B] border border-white/10 p-2.5 flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-zinc-200">
-                    Terreno & Streaming (Chunks)
+                    Terrain & Streaming (Chunks)
                   </span>
                   <span className="text-[10px] font-mono-tabular text-zinc-400">
                     {selectedObject.terrain.worldPartition?.enabled
@@ -1096,7 +1096,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </div>
 
                 <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                  <span>Mundo Gigante (World Partition)</span>
+                  <span>World Gigante (World Partition)</span>
                   <input
                     type="checkbox"
                     disabled={locked}
@@ -1127,7 +1127,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <div className="grid grid-cols-2 gap-1.5 pt-1">
                     <div>
                       <span className="block text-[10px] text-zinc-400 mb-0.5">
-                        Tamanho Mapa
+                        Map Size
                       </span>
                       <PixelSelect
                         disabled={locked}
@@ -1191,11 +1191,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             )}
           </div>
 
-          {/* 3. Malha */}
+          {/* 3. Mesh */}
           {selectedObject.mesh && (
             <div className="pb-3 border-b border-white/10">
               <SectionHeader
-                title="Malha"
+                title="Mesh"
                 open={openSections.mesh}
                 onToggle={() => toggleSection('mesh')}
                 onRemove={() =>
@@ -1206,7 +1206,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <div className="flex flex-col gap-2.5 mt-1">
                   {/* Mesh / 3D Model selector + direct import button */}
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-zinc-400 w-16 shrink-0">Malha</span>
+                    <span className="text-zinc-400 w-16 shrink-0">Mesh</span>
                     <PixelSelect
                       disabled={locked}
                       value={meshSelectValue}
@@ -1240,20 +1240,20 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         ...models.map((mod) => ({
                           value: `model:${mod.id}`,
                           label: `${mod.name} [${mod.format.toUpperCase()}]`,
-                          group: 'Modelos 3D Importados',
+                          group: '3D Models Importados',
                         })),
-                        { value: 'box', label: 'Cubo (Box)', group: 'Primitivas Geométricas' },
-                        { value: 'sphere', label: 'Esfera (Sphere)', group: 'Primitivas Geométricas' },
-                        { value: 'cylinder', label: 'Cilindro', group: 'Primitivas Geométricas' },
-                        { value: 'cone', label: 'Cone', group: 'Primitivas Geométricas' },
-                        { value: 'capsule', label: 'Cápsula', group: 'Primitivas Geométricas' },
-                        { value: 'torus', label: 'Torus', group: 'Primitivas Geométricas' },
-                        { value: 'plane', label: 'Plano', group: 'Primitivas Geométricas' },
-                        { value: 'sprite2d', label: 'Sprite 2D', group: 'Primitivas Geométricas' },
-                        { value: 'composite_character', label: 'Personagem (1.80m)', group: 'Prefabs Métricos' },
-                        { value: 'composite_car', label: 'Carro (4.50m)', group: 'Prefabs Métricos' },
-                        { value: 'composite_door', label: 'Porta (2.20m)', group: 'Prefabs Métricos' },
-                        { value: 'composite_stairs', label: 'Escada (0.18m/degrau)', group: 'Prefabs Métricos' },
+                        { value: 'box', label: 'Cube (Box)', group: 'Geometric Primitives' },
+                        { value: 'sphere', label: 'Sphere', group: 'Geometric Primitives' },
+                        { value: 'cylinder', label: 'Cylinder', group: 'Geometric Primitives' },
+                        { value: 'cone', label: 'Cone', group: 'Geometric Primitives' },
+                        { value: 'capsule', label: 'Capsule', group: 'Geometric Primitives' },
+                        { value: 'torus', label: 'Torus', group: 'Geometric Primitives' },
+                        { value: 'plane', label: 'Plane', group: 'Geometric Primitives' },
+                        { value: 'sprite2d', label: '2D Sprite', group: 'Geometric Primitives' },
+                        { value: 'composite_character', label: 'Character (1.80m)', group: 'Metric Prefabs' },
+                        { value: 'composite_car', label: 'Car (4.50m)', group: 'Metric Prefabs' },
+                        { value: 'composite_door', label: 'Door (2.20m)', group: 'Metric Prefabs' },
+                        { value: 'composite_stairs', label: 'Stairs (0.18m/step)', group: 'Metric Prefabs' },
                       ]}
                       className="flex-1 min-w-0 h-7 px-2 rounded"
                     />
@@ -1261,7 +1261,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       type="button"
                       disabled={locked}
                       onClick={() => modelInputRef.current?.click()}
-                      title="Importar Modelo 3D ou ZIP com texturas (.zip, .glb, .gltf, .fbx, .obj, .mtl)"
+                      title="Import 3D Model or ZIP with textures (.zip, .glb, .gltf, .fbx, .obj, .mtl)"
                       className="w-7 h-7 shrink-0 rounded bg-[#060608] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
                     >
                       <FolderOpen className="w-3.5 h-3.5" />
@@ -1294,7 +1294,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                               type="button"
                               disabled={locked}
                               onClick={handleCreateNewMaterial}
-                              title="Criar novo StandardMaterial3D"
+                              title="Create new StandardMaterial3D"
                               className="w-6 h-6 rounded bg-[#121218] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
                             >
                               <Plus className="w-3 h-3" />
@@ -1304,7 +1304,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                 type="button"
                                 disabled={locked}
                                 onClick={handleMakeMaterialUnique}
-                                title="Tornar Material Único para este nó"
+                                title="Make Material Unique for this node"
                                 className="w-6 h-6 rounded bg-[#121218] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
                               >
                                 <Copy className="w-3 h-3" />
@@ -1317,7 +1317,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           onClick={() =>
                             onOpenMaterialEditor(selectedObject.mesh?.materialId)
                           }
-                          title="Abrir Editor GLSL / Shader Completo"
+                          title="Open Full GLSL / Shader Editor"
                           className="w-6 h-6 rounded bg-[#121218] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
                         >
                           <Palette className="w-3 h-3" />
@@ -1349,14 +1349,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       <div className="flex flex-col gap-2 pt-1.5 border-t border-white/8 text-[11px]">
                         {shouldAutoIsolateMaterial && (
                           <div className="text-[10px] text-zinc-400 bg-white/[0.04] border border-white/8 rounded px-2 py-1 leading-tight">
-                            Material isolado automaticamente ao editar este objeto.
+                            Material automatically isolated when editing this object.
                           </div>
                         )}
                         {/* Albedo Color */}
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-zinc-400">Albedo</span>
                           <PixelColorPicker
-                            label="Cor Albedo"
+                            label="Albedo Color"
                             disabled={locked}
                             value={activeMaterial.color}
                             showHex
@@ -1417,7 +1417,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-0.5">
                             <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                              <span>Opacidade</span>
+                              <span>Opacity</span>
                               <span className="font-mono-tabular text-zinc-200">
                                 {(activeMaterial.opacity ?? 1).toFixed(2)}
                               </span>
@@ -1463,10 +1463,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
                         {/* Emission */}
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-zinc-400">Emissão</span>
+                          <span className="text-zinc-400">Emission</span>
                           <div className="flex items-center gap-1.5 flex-1 justify-end">
                             <PixelColorPicker
-                              label="Cor Emissiva"
+                              label="Emissive Color"
                               disabled={locked}
                               size="xs"
                               value={activeMaterial.emissive || '#000000'}
@@ -1532,7 +1532,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                               }
                               className="accent-white"
                             />
-                            Dupla Face
+                            Double Sided
                           </label>
                           <label className="inline-flex items-center gap-1.5 cursor-pointer">
                             <input
@@ -1561,7 +1561,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           ) : (
                             <ChevronRight className="w-3 h-3" />
                           )}
-                          Mapas PBR & UV Repeat
+                          PBR Maps & UV Repeat
                         </button>
                         {inlineMatMapsOpen && (
                           <div className="flex flex-col gap-1.5 pl-1">
@@ -1589,7 +1589,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                     })
                                   }
                                   options={[
-                                    { value: '', label: 'Nenhum' },
+                                    { value: '', label: 'None' },
                                     ...textures.map((t) => ({
                                       value: t.id,
                                       label: t.name,
@@ -1637,7 +1637,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
                   {/* Texture selector + import */}
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-zinc-400 w-16 shrink-0">Textura</span>
+                    <span className="text-zinc-400 w-16 shrink-0">Texture</span>
                     <PixelSelect
                       disabled={locked}
                       value={selectedObject.mesh.textureId || ''}
@@ -1651,7 +1651,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         })
                       }
                       options={[
-                        { value: '', label: 'Padrão do Material' },
+                        { value: '', label: 'Default Material' },
                         ...textures.map((t) => ({
                           value: t.id,
                           label: t.name,
@@ -1663,7 +1663,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       type="button"
                       disabled={locked}
                       onClick={() => textureInputRef.current?.click()}
-                      title="Importar Textura (.png, .jpg, .webp)"
+                      title="Import Texture (.png, .jpg, .webp)"
                       className="w-7 h-7 shrink-0 rounded bg-[#060608] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
                     >
                       <ImagePlus className="w-3.5 h-3.5" />
@@ -1707,7 +1707,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </div>
 
                       <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                        <span>Manter Materiais Originais</span>
+                        <span>Manter Materials Originais</span>
                         <input
                           type="checkbox"
                           disabled={locked}
@@ -1726,7 +1726,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </label>
 
                       <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                        <span>Escala Métrica Real (m)</span>
+                        <span>Real Metric Scale (m)</span>
                         <input
                           type="checkbox"
                           disabled={locked}
@@ -1747,7 +1747,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       {selectedObject.mesh.normalizeScale !== false && (
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="text-[11px] text-zinc-400 w-16 shrink-0">
-                            Padrão
+                            Default
                           </span>
                           <PixelSelect
                             disabled={locked}
@@ -1789,7 +1789,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                               )
                             : {
                                 targetSize: raw,
-                                summary: 'Escala original',
+                                summary: 'Original scale',
                               }
                           : activeImportedModel.metricBoundsSize
                             ? {
@@ -1798,7 +1798,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                   activeImportedModel.metricCategory &&
                                   activeImportedModel.metricCategory !== 'generic'
                                     ? METRIC_PRESET_LABELS[activeImportedModel.metricCategory]
-                                    : 'Métrico',
+                                    : 'Metric',
                               }
                             : null;
                         if (!computed) return null;
@@ -1838,7 +1838,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             }
                             className="accent-white"
                           />
-                          Dupla Face
+                          Double Sided
                         </label>
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
@@ -1911,7 +1911,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                         });
                                       }}
                                       className="text-zinc-400 hover:text-white cursor-pointer shrink-0"
-                                      title={hidden ? 'Mostrar sub-malha' : 'Ocultar sub-malha'}
+                                      title={hidden ? 'Show sub-mesh' : 'Hide sub-mesh'}
                                     >
                                       {hidden ? (
                                         <EyeOff className="w-3 h-3 text-zinc-600" />
@@ -1949,7 +1949,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                         });
                                       }}
                                       options={[
-                                        { value: '', label: 'Padrão' },
+                                        { value: '', label: 'Default' },
                                         ...materials.map((m) => ({
                                           value: m.id,
                                           label: m.name,
@@ -1986,7 +1986,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         }
                         className="accent-white"
                       />
-                      Projeta Sombra
+                      Casts Shadow
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -2004,7 +2004,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         }
                         className="accent-white"
                       />
-                      Recebe Sombra
+                      Receives Shadow
                     </label>
                   </div>
                 </div>
@@ -2016,7 +2016,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           {(selectedObject.rigidbody || selectedObject.collider) && (
             <div className="pb-2">
               <SectionHeader
-                title="Física"
+                title="Physics"
                 open={openSections.physics}
                 onToggle={() => toggleSection('physics')}
                 onRemove={() =>
@@ -2033,7 +2033,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   {selectedObject.rigidbody && (
                     <div className="flex flex-col gap-2 pb-2 border-b border-white/8">
                       <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                        <span>Ativar Física (RigidBody)</span>
+                        <span>Enable Physics (RigidBody)</span>
                         <input
                           type="checkbox"
                           disabled={locked}
@@ -2052,7 +2052,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </label>
 
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-zinc-400 shrink-0">Tipo de Corpo</span>
+                        <span className="text-zinc-400 shrink-0">Body Type</span>
                         <PixelSelect
                           disabled={locked || selectedObject.rigidbody.enabled === false}
                           value={selectedObject.rigidbody.bodyType}
@@ -2069,16 +2069,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             })
                           }
                           options={[
-                            { value: 'dynamic', label: 'Dinâmico' },
-                            { value: 'static', label: 'Estático' },
-                            { value: 'kinematic', label: 'Cinemático' },
+                            { value: 'dynamic', label: 'Dynamic' },
+                            { value: 'static', label: 'Static' },
+                            { value: 'kinematic', label: 'Kinematic' },
                           ]}
                           className="flex-1 min-w-0 h-7 px-2 rounded"
                         />
                       </div>
 
                       <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                        <span>Usar Gravidade ({defaultGravityY.toFixed(2)} m/s²)</span>
+                        <span>Use Gravity ({defaultGravityY.toFixed(2)} m/s²)</span>
                         <input
                           type="checkbox"
                           disabled={locked || selectedObject.rigidbody.enabled === false}
@@ -2098,7 +2098,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
                       <div className="grid grid-cols-3 gap-1.5">
                         <NumberField
-                          label="MASSA"
+                          label="MASS"
                           disabled={locked || selectedObject.rigidbody.enabled === false}
                           value={selectedObject.rigidbody.mass}
                           onChange={(v) =>
@@ -2109,7 +2109,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           }
                         />
                         <NumberField
-                          label="QUICAR"
+                          label="BOUNCE"
                           disabled={locked || selectedObject.rigidbody.enabled === false}
                           value={selectedObject.rigidbody.bounciness}
                           onChange={(v) =>
@@ -2139,7 +2139,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                        <span>Travar Posição:</span>
+                        <span>Lock Position:</span>
                         <div className="flex items-center gap-2">
                           {(['x', 'y', 'z'] as const).map((ax) => (
                             <label key={ax} className="flex items-center gap-1 cursor-pointer text-zinc-200 uppercase">
@@ -2175,7 +2175,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold text-zinc-200">
-                          Colisor (Collider)
+                          Collider
                         </span>
                         <button
                           type="button"
@@ -2184,7 +2184,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             onUpdateObject({ ...selectedObject, collider: undefined })
                           }
                           className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                          title="Remover colisor"
+                          title="Remove collider"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -2205,10 +2205,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             })
                           }
                           options={[
-                            { value: 'box', label: 'Caixa (Box)' },
-                            { value: 'sphere', label: 'Esfera (Sphere)' },
-                            { value: 'capsule', label: 'Cápsula (Capsule)' },
-                            { value: 'mesh_bounds', label: 'Bounds da Malha' },
+                            { value: 'box', label: 'Box' },
+                            { value: 'sphere', label: 'Sphere' },
+                            { value: 'capsule', label: 'Capsule' },
+                            { value: 'mesh_bounds', label: 'Mesh Bounds' },
                           ]}
                           className="flex-1 min-w-0 h-7 px-2 rounded"
                         />
@@ -2218,7 +2218,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         selectedObject.collider.shape === 'mesh_bounds') && (
                         <div>
                           <span className="text-[10px] text-zinc-400 block mb-1">
-                            Tamanho (Extents)
+                            Size (Extents)
                           </span>
                           <div className="grid grid-cols-3 gap-1.5">
                             {(['x', 'y', 'z'] as const).map((ax) => (
@@ -2249,7 +2249,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         selectedObject.collider.shape === 'capsule') && (
                         <div className="grid grid-cols-2 gap-1.5">
                           <NumberField
-                            label="RAIO"
+                            label="RADIUS"
                             disabled={locked}
                             value={selectedObject.collider.radius}
                             onChange={(val) =>
@@ -2264,7 +2264,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           />
                           {selectedObject.collider.shape === 'capsule' && (
                             <NumberField
-                              label="ALTURA"
+                              label="HEIGHT"
                               disabled={locked}
                               value={selectedObject.collider.height ?? 1.8}
                               onChange={(val) =>
@@ -2283,7 +2283,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
                       <div className="grid grid-cols-2 gap-1.5">
                         <NumberField
-                          label="ATRITO"
+                          label="FRICTION"
                           disabled={locked}
                           value={selectedObject.collider.friction ?? 0.5}
                           onChange={(val) =>

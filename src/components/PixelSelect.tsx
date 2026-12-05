@@ -24,7 +24,7 @@ export const PixelSelect: React.FC<PixelSelectProps> = ({
   value,
   onChange,
   options,
-  placeholder = 'Selecionar...',
+  placeholder = 'Select...',
   disabled = false,
   className = '',
   menuMinWidth,
@@ -175,7 +175,7 @@ export const PixelSelect: React.FC<PixelSelectProps> = ({
           >
             {options.length === 0 ? (
               <div className="px-3 py-2 text-zinc-500 text-[11px]">
-                Sem opções disponíveis
+                No options available
               </div>
             ) : (
               groupedSections.map((sec, secIdx) => (

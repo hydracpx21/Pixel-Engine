@@ -177,7 +177,7 @@ export function serializeProjectToGodotIni(project: ProjectData): string {
     '720p': [1280, 720],
     '1080p': [1920, 1080],
     '1440p': [2560, 1440],
-    Livre: [1280, 720],
+    Free: [1280, 720],
   };
   const [vw, vh] = resMap[s.targetResolution] || [1280, 720];
 
@@ -788,7 +788,7 @@ export async function unpackBmBytesToProject(
     const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
     const version = view.getUint16(4, true);
     if (version > BM_VERSION) {
-      throw new Error(`Versão .bm não suportada (v${version}).`);
+      throw new Error(`Unsupported .bm version (v${version}).`);
     }
     payload = input.subarray(BM_HEADER_BYTES);
   }
@@ -809,13 +809,13 @@ export async function unpackBmBytesToProject(
   const projEntry = zip.file('project.pixelproj.json');
   if (!projEntry) {
     throw new Error(
-      'Arquivo .bm inválido: não contém project.pixelproj.json interno.'
+      'Invalid .bm file: it does not contain an internal project.pixelproj.json.'
     );
   }
 
   const parsed = JSON.parse(await projEntry.async('string')) as ProjectData;
   if (!parsed || !Array.isArray(parsed.scenes)) {
-    throw new Error('Arquivo .bm corrompido: cenas ausentes.');
+    throw new Error('Corrupted .bm file: missing scenes.');
   }
 
   // Restore every lossless raw file from raw/

@@ -11,7 +11,7 @@ import {
   ScriptRuntimeInstance,
 } from './csharpTranspiler';
 
-export type BlueprintCategory = 'Eventos' | 'Fluxo' | 'Ações & Física' | 'Input & Mundo' | 'Matemática';
+export type BlueprintCategory = 'Events' | 'Fluxo' | 'Actions & Physics' | 'Input & World' | 'Math';
 
 export interface BlueprintPinSpec {
   id: string;
@@ -45,8 +45,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   EventBeginPlay: {
     type: 'EventBeginPlay',
     title: 'Event BeginPlay',
-    subtitle: 'Executa ao iniciar o jogo',
-    category: 'Eventos',
+    subtitle: 'Runs when the game starts',
+    category: 'Events',
     headerColor: '#7f1d1d',
     inputs: [],
     outputs: [{ id: 'exec', label: '', kind: 'exec' }],
@@ -55,8 +55,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   EventTick: {
     type: 'EventTick',
     title: 'Event Tick',
-    subtitle: 'Executa a cada frame',
-    category: 'Eventos',
+    subtitle: 'Runs every frame',
+    category: 'Events',
     headerColor: '#7f1d1d',
     inputs: [],
     outputs: [
@@ -68,13 +68,13 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   EventOnKey: {
     type: 'EventOnKey',
     title: 'Event OnKeyDown',
-    subtitle: 'Dispara ao pressionar tecla',
-    category: 'Eventos',
+    subtitle: 'Fires when a key is pressed',
+    category: 'Events',
     headerColor: '#7f1d1d',
     inputs: [
       {
         id: 'key',
-        label: 'Tecla',
+        label: 'Key',
         kind: 'string',
         defaultValue: 'Space',
         enumOptions: [
@@ -94,8 +94,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   EventOnCollision: {
     type: 'EventOnCollision',
     title: 'Event Hit / Collision',
-    subtitle: 'Colisão ou Trigger',
-    category: 'Eventos',
+    subtitle: 'Collision or Trigger',
+    category: 'Events',
     headerColor: '#7f1d1d',
     inputs: [],
     outputs: [
@@ -123,8 +123,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   AddActorLocalOffset: {
     type: 'AddActorLocalOffset',
     title: 'AddActorLocalOffset',
-    subtitle: 'Move objeto na cena',
-    category: 'Ações & Física',
+    subtitle: 'Moves object in the scene',
+    category: 'Actions & Physics',
     headerColor: '#1e3a8a',
     inputs: [
       { id: 'exec', label: '', kind: 'exec' },
@@ -139,8 +139,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   AddActorWorldRotation: {
     type: 'AddActorWorldRotation',
     title: 'AddActorWorldRotation',
-    subtitle: 'Rotaciona objeto (graus)',
-    category: 'Ações & Física',
+    subtitle: 'Rotates object (degrees)',
+    category: 'Actions & Physics',
     headerColor: '#1e3a8a',
     inputs: [
       { id: 'exec', label: '', kind: 'exec' },
@@ -155,8 +155,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   SetActorScale3D: {
     type: 'SetActorScale3D',
     title: 'SetActorScale3D',
-    subtitle: 'Define escala XYZ',
-    category: 'Ações & Física',
+    subtitle: 'Sets XYZ scale',
+    category: 'Actions & Physics',
     headerColor: '#1e3a8a',
     inputs: [
       { id: 'exec', label: '', kind: 'exec' },
@@ -171,8 +171,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   AddImpulse: {
     type: 'AddImpulse',
     title: 'Add Impulse (RigidBody)',
-    subtitle: 'Aplica força física',
-    category: 'Ações & Física',
+    subtitle: 'Applies physical force',
+    category: 'Actions & Physics',
     headerColor: '#1e3a8a',
     inputs: [
       { id: 'exec', label: '', kind: 'exec' },
@@ -187,8 +187,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   SetActorActive: {
     type: 'SetActorActive',
     title: 'Set Actor Active',
-    subtitle: 'Ativa ou oculta objeto',
-    category: 'Ações & Física',
+    subtitle: 'Enables or hides object',
+    category: 'Actions & Physics',
     headerColor: '#1e3a8a',
     inputs: [
       { id: 'exec', label: '', kind: 'exec' },
@@ -200,8 +200,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   PrintString: {
     type: 'PrintString',
     title: 'Print String',
-    subtitle: 'Envia log no Console',
-    category: 'Ações & Física',
+    subtitle: 'Sends log to Console',
+    category: 'Actions & Physics',
     headerColor: '#1e3a8a',
     inputs: [
       { id: 'exec', label: '', kind: 'exec' },
@@ -209,7 +209,7 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
         id: 'text',
         label: 'In String',
         kind: 'string',
-        defaultValue: 'Blueprint executado!',
+        defaultValue: 'Blueprint executed!',
       },
     ],
     outputs: [{ id: 'exec', label: '', kind: 'exec' }],
@@ -218,8 +218,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   GetActorLocation: {
     type: 'GetActorLocation',
     title: 'Get Actor Location',
-    subtitle: 'Posição atual do objeto',
-    category: 'Input & Mundo',
+    subtitle: 'Current object position',
+    category: 'Input & World',
     headerColor: '#14532d',
     inputs: [],
     outputs: [
@@ -233,8 +233,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   GetInputAxis: {
     type: 'GetInputAxis',
     title: 'Get Input Axis',
-    subtitle: 'Eixo WASD / Setas (-1..1)',
-    category: 'Input & Mundo',
+    subtitle: 'WASD / Arrow axis (-1..1)',
+    category: 'Input & World',
     headerColor: '#14532d',
     inputs: [
       {
@@ -254,13 +254,13 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   IsKeyDown: {
     type: 'IsKeyDown',
     title: 'Is Key Pressed',
-    subtitle: 'Retorna true se segurando',
-    category: 'Input & Mundo',
+    subtitle: 'Returns true if held',
+    category: 'Input & World',
     headerColor: '#14532d',
     inputs: [
       {
         id: 'key',
-        label: 'Tecla',
+        label: 'Key',
         kind: 'string',
         defaultValue: 'Space',
         enumOptions: [
@@ -281,7 +281,7 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
     type: 'MultiplyFloat',
     title: 'Multiply (Float)',
     subtitle: 'A × B',
-    category: 'Matemática',
+    category: 'Math',
     headerColor: '#14532d',
     inputs: [
       { id: 'a', label: 'A', kind: 'float', defaultValue: 1 },
@@ -294,7 +294,7 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
     type: 'AddFloat',
     title: 'Add (Float)',
     subtitle: 'A + B',
-    category: 'Matemática',
+    category: 'Math',
     headerColor: '#14532d',
     inputs: [
       { id: 'a', label: 'A', kind: 'float', defaultValue: 0 },
@@ -306,8 +306,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   CompareFloat: {
     type: 'CompareFloat',
     title: 'Compare Float',
-    subtitle: 'Compara dois números',
-    category: 'Matemática',
+    subtitle: 'Compares two numbers',
+    category: 'Math',
     headerColor: '#14532d',
     inputs: [
       { id: 'a', label: 'A', kind: 'float', defaultValue: 0 },
@@ -317,7 +317,7 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
         kind: 'string',
         defaultValue: '>',
         enumOptions: [
-          { value: '>', label: '> (Maior)' },
+          { value: '>', label: '> (Greater)' },
           { value: '<', label: '< (Menor)' },
           { value: '>=', label: '>=' },
           { value: '<=', label: '<=' },
@@ -332,8 +332,8 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
   SineTime: {
     type: 'SineTime',
     title: 'Sine Wave (Time)',
-    subtitle: 'Oscilação contínua',
-    category: 'Matemática',
+    subtitle: 'Continuous oscillation',
+    category: 'Math',
     headerColor: '#14532d',
     inputs: [
       { id: 'speed', label: 'Speed', kind: 'float', defaultValue: 2 },
@@ -346,7 +346,7 @@ export const BLUEPRINT_NODE_CATALOG: Record<BlueprintNodeType, BlueprintNodeSpec
     type: 'MakeVector3',
     title: 'Make Vector3',
     subtitle: 'Monta vetor (X, Y, Z)',
-    category: 'Matemática',
+    category: 'Math',
     headerColor: '#14532d',
     inputs: [
       { id: 'x', label: 'X', kind: 'float', defaultValue: 0 },
@@ -385,7 +385,7 @@ export function createDefaultBlueprintAsset(
 ): BlueprintAsset {
   const nBegin = createBlueprintNode('EventBeginPlay', 60, 60, 'bpn_begin');
   const nPrint = createBlueprintNode('PrintString', 320, 60, 'bpn_print');
-  nPrint.inputs.text = 'Blueprint UE5 iniciado!';
+  nPrint.inputs.text = 'UE5 Blueprint started!';
 
   const nTick = createBlueprintNode('EventTick', 60, 220, 'bpn_tick');
   const nSpeed = createBlueprintNode('MultiplyFloat', 310, 320, 'bpn_mul');
@@ -487,7 +487,7 @@ export function compileBlueprintAsset(
   // Generate readable UE5-equivalent code preview
   const lines: string[] = [
     `// Pixel Engine Blueprint Graph: ${bp.name}`,
-    `// Nós: ${bp.nodes.length} | Conexões: ${bp.connections.length}`,
+    `// Nodes: ${bp.nodes.length} | Connections: ${bp.connections.length}`,
   ];
 
   const describeExecChain = (
@@ -552,7 +552,7 @@ export function compileBlueprintAsset(
       generatedCode,
       nodeCount: bp.nodes.length,
       connectionCount: bp.connections.length,
-      error: 'Adicione ao menos um nó de Evento (BeginPlay, Tick, OnKey ou Collision).',
+      error: 'Add at least one Event node (BeginPlay, Tick, OnKey or Collision).',
     };
   }
 

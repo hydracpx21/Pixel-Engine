@@ -167,7 +167,7 @@ void main() {
 
 export const ESSENTIAL_MATERIAL_PRESETS: Omit<MaterialAsset, 'id'>[] = [
   {
-    name: 'Ouro Polido PBR',
+    name: 'Polished Gold PBR',
     color: '#eab308',
     roughness: 0.16,
     metalness: 0.98,
@@ -183,7 +183,7 @@ export const ESSENTIAL_MATERIAL_PRESETS: Omit<MaterialAsset, 'id'>[] = [
     resourcePath: 'res://materials/gold_pbr.mat.json',
   },
   {
-    name: 'Vidro Arquitetônico',
+    name: 'Architectural Glass',
     color: '#e0f2fe',
     roughness: 0.05,
     metalness: 0.0,
@@ -201,7 +201,7 @@ export const ESSENTIAL_MATERIAL_PRESETS: Omit<MaterialAsset, 'id'>[] = [
     resourcePath: 'res://materials/glass_pbr.mat.json',
   },
   {
-    name: 'Borracha Fosca',
+    name: 'Matte Rubber',
     color: '#18181b',
     roughness: 0.9,
     metalness: 0.02,
@@ -232,7 +232,7 @@ export const ESSENTIAL_MATERIAL_PRESETS: Omit<MaterialAsset, 'id'>[] = [
     resourcePath: 'res://materials/velvet_sheen.mat.json',
   },
   {
-    name: 'Prisma Iridescente',
+    name: 'Iridescent Prism',
     color: '#27272a',
     roughness: 0.18,
     metalness: 0.82,
@@ -440,7 +440,7 @@ public class PlayerController : PixelBehaviour
 
     void Start()
     {
-        Debug.Log("PlayerController C# inicializado!");
+        Debug.Log("PlayerController C# initialized!");
     }
 
     void Update(float dt)
@@ -461,16 +461,16 @@ public class PlayerController : PixelBehaviour
     {
         if (other.tag == "Collectible")
         {
-            Debug.Log("Coletavel tocado: " + other.name);
+            Debug.Log("Collectible touched: " + other.name);
         }
     }
 }`;
 
-export const DEFAULT_JS_ROTATOR_SCRIPT = `// Script JavaScript nativo da Pixel Engine
+export const DEFAULT_JS_ROTATOR_SCRIPT = `// Native Pixel Engine JavaScript script
 let elapsed = 0;
 
 function onStart(self) {
-  debug.log("Orbe inicializado: " + self.name);
+  debug.log("Orb initialized: " + self.name);
 }
 
 function onUpdate(self, dt) {
@@ -481,7 +481,7 @@ function onUpdate(self, dt) {
 
 function onCollision(self, other) {
   if (other.tag === "Player") {
-    debug.log("Jogador coletou " + self.name + "!");
+    debug.log("Player collected " + self.name + "!");
     self.active = false;
   }
 }`;
@@ -495,7 +495,7 @@ public class Platformer2DController : PixelBehaviour
 
     void Start()
     {
-        Debug.Log("Modo 2D ativo! Use A/D ou Setas + Espaco.");
+        Debug.Log("2D mode active! Use A/D or Arrows + Space.");
     }
 
     void Update(float dt)
@@ -641,7 +641,7 @@ export function createTemplateObjects(
         },
         {
           id: 'obj_example_cube',
-          name: 'Cubo Exemplo',
+          name: 'Example Cube',
           parentId: null,
           active: true,
           tag: 'Prop',
@@ -1311,7 +1311,7 @@ export function createDefaultProjectSettings(
   overrides?: Partial<ProjectSettings>
 ): ProjectSettings {
   return {
-    companyName: 'Estúdio Independente',
+    companyName: 'Independent Studio',
     version: '1.0.0',
     localPath: 'PixelProjects',
     autoSave: true,
@@ -1361,7 +1361,7 @@ export function buildNewProject(params: {
     params.dimension
   );
   const sceneId = `scene_${Math.random().toString(36).slice(2, 9)}`;
-  const projName = params.name.trim() || 'Meu Jogo';
+  const projName = params.name.trim() || 'My Game';
   const defaultLoc = params.localPath?.trim() || `PixelProjects/${projName.replace(/\s+/g, '_')}`;
   return {
     id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -1369,8 +1369,8 @@ export function buildNewProject(params: {
     description:
       params.description.trim() ||
       (params.dimension === '3D'
-        ? 'Projeto 3D criado na Pixel Engine.'
-        : 'Projeto 2D criado na Pixel Engine.'),
+        ? '3D project created in Pixel Engine.'
+        : '2D project created in Pixel Engine.'),
     dimension: params.dimension,
     template: params.template,
     createdAt: now,

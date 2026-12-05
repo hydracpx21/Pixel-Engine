@@ -342,7 +342,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       } catch (err) {
         if (!disposed) {
           setGpuError(
-            `Falha ao inicializar PlayCanvas (WebGPU/WebGL 2): ${
+            `Failed to initialize PlayCanvas (WebGPU/WebGL 2): ${
               err instanceof Error ? err.message : String(err)
             }`
           );
@@ -1137,7 +1137,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
               if (res.error) {
                 p.onLog({
                   level: 'error',
-                  message: `Erro ao compilar ${sAsset.name}: ${res.error}`,
+                  message: `Error compiling ${sAsset.name}: ${res.error}`,
                   source: sAsset.name,
                 });
               } else if (res.instance) {
@@ -1155,7 +1155,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
               if (bpRes.error) {
                 p.onLog({
                   level: 'error',
-                  message: `Erro no Blueprint ${bpAsset.name}: ${bpRes.error}`,
+                  message: `Error in Blueprint ${bpAsset.name}: ${bpRes.error}`,
                   source: bpAsset.name,
                 });
               } else if (bpRes.instance) {
@@ -1173,7 +1173,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
               } catch (err) {
                 p.onLog({
                   level: 'error',
-                  message: `Start() em ${obj.name}: ${err instanceof Error ? err.message : String(err)}`,
+                  message: `Start() in ${obj.name}: ${err instanceof Error ? err.message : String(err)}`,
                   source: 'Runtime',
                 });
               }
@@ -1865,7 +1865,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
               } catch (err) {
                 p.onLog({
                   level: 'error',
-                  message: `Update() em ${obj.name}: ${err instanceof Error ? err.message : String(err)}`,
+                  message: `Update() in ${obj.name}: ${err instanceof Error ? err.message : String(err)}`,
                   source: 'Runtime',
                 });
               }
@@ -2330,7 +2330,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       {viewMode === 'viewport' && (
         <div
           className="absolute top-2.5 right-2.5 z-10 w-16 h-16 pointer-events-auto rounded-full bg-slate-900/35 backdrop-blur-[2px] border border-white/25"
-          title="Clique em X, Y ou Z para alinhar a câmera"
+          title="Click X, Y or Z to align the camera"
         >
           <svg viewBox="-34 -34 68 68" className="w-full h-full overflow-visible">
             <circle cx="0" cy="0" r="2.8" fill="#ffffff" />
@@ -2371,8 +2371,8 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       {isPlaying && !hidePlayControlsBanner && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-4 py-1.5 rounded-md bg-black/85 border border-white/15 text-xs text-zinc-200 whitespace-nowrap">
           {isPaused
-            ? 'Simulação Pausada'
-            : 'Simulando · WASD / Setas para mover · Espaço para pular'}
+            ? 'Simulation Paused'
+            : 'Simulating · WASD / Arrows to move · Space to jump'}
         </div>
       )}
 
@@ -2394,7 +2394,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
             onContextMenu={(e) => e.preventDefault()}
           >
             <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-zinc-500 border-b border-white/10 truncate">
-              {contextObject?.name || 'Objeto'}
+              {contextObject?.name || 'Object'}
             </div>
             {canMakeLocal && (
               <button
@@ -2406,7 +2406,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
                 className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-white/10 cursor-pointer"
               >
                 <Scissors className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
-                <span className="flex-1">Tornar Local (Make Local)</span>
+                <span className="flex-1">Make Local</span>
               </button>
             )}
             <button
@@ -2418,7 +2418,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
               className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-white/10 cursor-pointer"
             >
               <Crosshair className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
-              <span className="flex-1">Focar na Câmera</span>
+              <span className="flex-1">Focus Camera</span>
             </button>
             {onDuplicateObject && (
               <button
@@ -2430,7 +2430,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
                 className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-white/10 cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
-                <span className="flex-1">Duplicar</span>
+                <span className="flex-1">Duplicate</span>
               </button>
             )}
             {onDeleteObject && (
@@ -2443,7 +2443,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
                 className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-red-500/15 text-red-300 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="flex-1">Excluir</span>
+                <span className="flex-1">Delete</span>
               </button>
             )}
             <div className="my-1 border-t border-white/10" />
@@ -2452,7 +2452,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
               onClick={() => setContextMenu(null)}
               className="w-full px-3 py-1.5 text-left text-zinc-400 hover:bg-white/10 cursor-pointer"
             >
-              Cancelar
+              Cancel
             </button>
           </div>
         </>

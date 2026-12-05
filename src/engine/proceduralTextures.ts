@@ -3,7 +3,7 @@ import { TextureAsset } from '../types/engine';
 export interface EssentialTexturePreset {
   id: string;
   name: string;
-  category: 'Prototipagem' | 'Arquitetura' | 'Superfície' | 'Normal Map';
+  category: 'Prototyping' | 'Architecture' | 'Surface' | 'Normal Map';
   generator: (ctx: CanvasRenderingContext2D, size: number) => void;
 }
 
@@ -11,7 +11,7 @@ export const ESSENTIAL_TEXTURE_PRESETS: EssentialTexturePreset[] = [
   {
     id: 'tex_checker_uv',
     name: 'UV_Checker_Grid.png',
-    category: 'Prototipagem',
+    category: 'Prototyping',
     generator: (ctx, size) => {
       const cells = 8;
       const step = size / cells;
@@ -33,7 +33,7 @@ export const ESSENTIAL_TEXTURE_PRESETS: EssentialTexturePreset[] = [
   {
     id: 'tex_urban_concrete',
     name: 'Concreto_PBR.png',
-    category: 'Arquitetura',
+    category: 'Architecture',
     generator: (ctx, size) => {
       ctx.fillStyle = '#6b7280';
       ctx.fillRect(0, 0, size, size);
@@ -59,7 +59,7 @@ export const ESSENTIAL_TEXTURE_PRESETS: EssentialTexturePreset[] = [
   {
     id: 'tex_brick_wall',
     name: 'Alvenaria_Tijolo.png',
-    category: 'Arquitetura',
+    category: 'Architecture',
     generator: (ctx, size) => {
       ctx.fillStyle = '#3f3f46';
       ctx.fillRect(0, 0, size, size);
@@ -84,7 +84,7 @@ export const ESSENTIAL_TEXTURE_PRESETS: EssentialTexturePreset[] = [
   {
     id: 'tex_timber_planks',
     name: 'Madeira_Tabuas.png',
-    category: 'Superfície',
+    category: 'Surface',
     generator: (ctx, size) => {
       const planks = 4;
       const pw = size / planks;
@@ -109,7 +109,7 @@ export const ESSENTIAL_TEXTURE_PRESETS: EssentialTexturePreset[] = [
   {
     id: 'tex_scifi_metal',
     name: 'Painel_Metal_SciFi.png',
-    category: 'Superfície',
+    category: 'Surface',
     generator: (ctx, size) => {
       ctx.fillStyle = '#27272a';
       ctx.fillRect(0, 0, size, size);
@@ -139,8 +139,8 @@ export const ESSENTIAL_TEXTURE_PRESETS: EssentialTexturePreset[] = [
   },
   {
     id: 'tex_stylized_grass',
-    name: 'Grama_Estilizada.png',
-    category: 'Superfície',
+    name: 'Stylized_Grass.png',
+    category: 'Surface',
     generator: (ctx, size) => {
       ctx.fillStyle = '#2f5e34';
       ctx.fillRect(0, 0, size, size);
@@ -158,7 +158,7 @@ export const ESSENTIAL_TEXTURE_PRESETS: EssentialTexturePreset[] = [
   },
   {
     id: 'tex_ripple_normal',
-    name: 'Ondas_NormalMap.png',
+    name: 'Waves_NormalMap.png',
     category: 'Normal Map',
     generator: (ctx, size) => {
       const img = ctx.createImageData(size, size);

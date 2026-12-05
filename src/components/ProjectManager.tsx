@@ -83,27 +83,27 @@ const TEMPLATE_OPTIONS: {
 }[] = [
   {
     id: 'terrain_sandbox',
-    title: 'Mundo 3D com Terreno',
+    title: '3D World with Terrain',
     dimension: '3D',
-    desc: 'Terreno esculpível, água, vegetação instanciada, céu dinâmico e player C#.',
+    desc: 'Sculptable terrain, water, instanced vegetation, dynamic sky and C# player.',
   },
   {
     id: 'physics_platformer',
-    title: 'Arena Física 3D',
+    title: '3D Physics Arena',
     dimension: '3D',
-    desc: 'Corpos rígidos, colisões, pontes móveis e sombras direcionais.',
+    desc: 'Rigid bodies, collisions, moving bridges and directional shadows.',
   },
   {
     id: 'game_2d',
-    title: 'Plataforma 2D Ortográfica',
+    title: 'Orthographic 2D Platformer',
     dimension: '2D',
-    desc: 'Câmera 2D ortográfica, gravidade lateral e scripts de movimento.',
+    desc: 'Orthographic 2D camera, side gravity and movement scripts.',
   },
   {
     id: 'empty',
-    title: 'Cena Vazia Base',
+    title: 'Empty Base Scene',
     dimension: '3D',
-    desc: 'Comece do zero com câmera principal, luz solar e plano base.',
+    desc: 'Start from scratch with a main camera, sunlight and base plane.',
   },
 ];
 
@@ -119,7 +119,7 @@ function formatProjectTime(iso: string): string {
       hour: '2-digit',
       minute: '2-digit',
     });
-    if (sameDay) return `Hoje, ${hm}`;
+    if (sameDay) return `Today, ${hm}`;
     return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
@@ -173,7 +173,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
   );
 
   // New project modal state
-  const [newName, setNewName] = useState('Meu Jogo 3D');
+  const [newName, setNewName] = useState('My Game 3D');
   const [newDesc, setNewDesc] = useState('');
   const [newLocation, setNewLocation] = useState(
     settings.defaultLocationPath || 'PixelProjects'
@@ -222,7 +222,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
       try {
         const parsed = JSON.parse(String(reader.result)) as ProjectData;
         if (!parsed.id || !Array.isArray(parsed.scenes)) {
-          throw new Error('Arquivo .pixelproj.json inválido.');
+          throw new Error('Invalid .pixelproj.json file.');
         }
         const imported: ProjectData = {
           ...parsed,
@@ -233,7 +233,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
         onImportProject(imported);
       } catch (err) {
         setImportError(
-          err instanceof Error ? err.message : 'Falha ao importar arquivo.'
+          err instanceof Error ? err.message : 'Failed to import file.'
         );
       }
     };
@@ -293,7 +293,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
     const { folderName } = await readProjectFromFolderFiles(files);
     handleUpdateSettings({ ...settings, defaultLocationPath: folderName });
     setNewLocation(folderName);
-    setWorkspaceNotice(`Local padrão definido como "${folderName}".`);
+    setWorkspaceNotice(`Default location set to "${folderName}".`);
     e.target.value = '';
   };
 
@@ -336,12 +336,12 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
         <div className="flex items-center gap-2.5">
           <PixelLogoMark className="w-4 h-4 text-white" />
           <span className="font-display text-xs font-semibold text-zinc-200 tracking-tight">
-            Pixel Studio Pictures
+            Pixel Engine
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-zinc-500">
-            {isNativeApp() ? `App v${APP_VERSION}` : `Versão PC v${APP_VERSION}`} · Workspace Horizontal
+            {isNativeApp() ? `App v${APP_VERSION}` : `PC Version v${APP_VERSION}`} · Horizontal Workspace
           </span>
         </div>
       </header>
@@ -391,10 +391,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   PIXEL
                 </div>
                 <div className="font-display font-bold text-sm tracking-wider text-white">
-                  STUDIO
-                </div>
-                <div className="font-display font-bold text-[10px] tracking-[0.2em] text-zinc-400">
-                  PICTURES
+                  ENGINE
                 </div>
               </div>
             </div>
@@ -403,10 +400,10 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
             <nav className="flex flex-col gap-1.5">
               {(
                 [
-                  { id: 'projects', label: 'Projetos', icon: Home },
-                  { id: 'learn', label: 'Aprender', icon: BookOpen },
-                  { id: 'settings', label: 'Configurações', icon: Settings },
-                  { id: 'about', label: 'Sobre', icon: Info },
+                  { id: 'projects', label: 'Projects', icon: Home },
+                  { id: 'learn', label: 'Learn', icon: BookOpen },
+                  { id: 'settings', label: 'Settings', icon: Settings },
+                  { id: 'about', label: 'About', icon: Info },
                 ] as const
               ).map((item) => {
                 const Icon = item.icon;
@@ -432,7 +429,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
 
           <div className="relative z-10 space-y-3 pt-3 border-t border-white/8">
             <div className="text-[11px] text-zinc-500 flex items-center justify-between">
-              <span>Projetos salvos</span>
+              <span>Saved projects</span>
               <span className="font-mono-tabular text-zinc-300">
                 {projects.length}
               </span>
@@ -441,10 +438,10 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
             {updateInfo && (
               <div className="pt-2.5 border-t border-white/8 space-y-1.5">
                 <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-                  Atualização disponível
+                  Update available
                 </div>
                 <div className="text-[11px] text-zinc-300">
-                  Versão {updateInfo.version}
+                  Version {updateInfo.version}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -453,14 +450,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     className="flex-1 h-7 rounded-[3px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 cursor-pointer inline-flex items-center justify-center gap-1.5"
                   >
                     <Download className="w-3 h-3" />
-                    Baixar APK
+                    Download APK
                   </button>
                   <button
                     type="button"
                     onClick={() => setUpdateInfo(null)}
                     className="h-7 px-2 rounded-[3px] border border-white/15 text-[11px] text-zinc-400 hover:text-white hover:border-white/40 cursor-pointer"
                   >
-                    Depois
+                    Later
                   </button>
                 </div>
               </div>
@@ -480,11 +477,11 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   <button
                     type="button"
                     onClick={onLogout}
-                    title="Sair da conta"
+                    title="Sign out"
                     className="h-7 px-2 rounded-md border border-white/12 text-[11px] text-zinc-300 hover:bg-white/8 hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
                   >
                     <LogOut className="w-3 h-3" />
-                    <span>Sair</span>
+                    <span>Sign out</span>
                   </button>
                 )}
               </div>
@@ -501,10 +498,10 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 <HeroCastleBackdrop />
                 <div className="absolute inset-0 p-8 flex flex-col justify-center">
                   <h1 className="font-display text-4xl lg:text-5xl font-bold tracking-tight text-white">
-                    Pixel Studio Pictures
+                    Pixel Engine
                   </h1>
                   <p className="text-base text-zinc-200 mt-2">
-                    Crie. Desenvolva. Jogue.
+                    Create. Develop. Play.
                   </p>
                 </div>
               </section>
@@ -518,7 +515,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     className="h-10 px-5 rounded-lg bg-white text-[#070709] text-sm font-semibold hover:bg-zinc-200 transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    Novo Projeto
+                    New Project
                   </button>
 
                   <button
@@ -533,7 +530,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     className="h-10 px-4 rounded-lg bg-[#0D0D11] border border-white/15 text-sm font-medium text-zinc-200 hover:border-white/35 hover:text-white transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <FolderOpen className="w-4 h-4" />
-                    Abrir Projeto
+                    Open Project
                   </button>
 
                   <button
@@ -542,14 +539,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     className="h-10 px-4 rounded-lg bg-[#0D0D11] border border-white/15 text-sm font-medium text-zinc-200 hover:border-white/35 hover:text-white transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />
-                    Importar (Godot 4 / .bm / ZIP)
+                    Import (Godot 4 / .bm / ZIP)
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setBmConverterOpen(true)}
                     className="h-10 px-4 rounded-lg bg-[#0D0D11] border border-white/15 text-sm font-medium text-zinc-200 hover:border-white/35 hover:text-white transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-                    title="Converter pacotes .bm e projetos Godot 4 (.godot / .tscn / .tres)"
+                    title="Convert .bm packages and Godot 4 projects (.godot / .tscn / .tres)"
                   >
                     <ArrowLeftRight className="w-4 h-4" />
                     .bm ↔ .godot
@@ -562,7 +559,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Pesquisar projetos..."
+                    placeholder="Search projects..."
                     className="w-full h-10 pl-10 pr-3 rounded-lg bg-[#0B0B0F] border border-white/15 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
                   />
                 </div>
@@ -576,7 +573,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     onClick={() => setImportError(null)}
                     className="text-red-300 hover:text-white cursor-pointer"
                   >
-                    Fechar
+                    Close
                   </button>
                 </div>
               )}
@@ -586,7 +583,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 <div className="flex items-center gap-3">
                   <span className="w-[3px] h-5 bg-white rounded-full shrink-0" />
                   <h2 className="font-display text-base font-semibold text-white whitespace-nowrap">
-                    Projetos Recentes
+                    Recent Projects
                   </h2>
                   <div className="flex-1 h-px bg-white/12" />
                   {projects.length > 4 && (
@@ -595,7 +592,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                       onClick={() => setShowAll((v) => !v)}
                       className="text-xs text-zinc-300 hover:text-white inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                     >
-                      {showAll ? 'Mostrar Menos' : 'Ver Todos'}
+                      {showAll ? 'Show Less' : 'View All'}
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -606,13 +603,13 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     <div className="max-w-lg">
                       <h3 className="font-display text-lg font-semibold text-white mb-1.5">
                         {search
-                          ? 'Nenhum projeto corresponde à pesquisa'
-                          : 'Nenhum projeto criado ainda'}
+                          ? 'No projects match your search'
+                          : 'No project created yet'}
                       </h3>
                       <p className="text-sm text-zinc-400">
                         {search
-                          ? 'Tente outro termo de pesquisa ou limpe o filtro.'
-                          : 'Crie seu primeiro jogo 2D ou 3D na Pixel Studio Pictures ou importe um arquivo .pixelproj.json existente.'}
+                          ? 'Try another search term or clear the filter.'
+                          : 'Create your first 2D or 3D game in Pixel Engine or import an existing .pixelproj.json file.'}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
@@ -621,14 +618,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                         onClick={() => setGodotImportOpen(true)}
                         className="h-10 px-4 rounded-lg bg-[#141419] border border-white/15 text-sm text-zinc-200 hover:text-white hover:border-white/35 cursor-pointer whitespace-nowrap"
                       >
-                        Importar ZIP / JSON / Cena
+                        Import ZIP / JSON / Scene
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsCreateOpen(true)}
                         className="h-10 px-5 rounded-lg bg-white text-[#070709] text-sm font-semibold hover:bg-zinc-200 cursor-pointer whitespace-nowrap"
                       >
-                        + Criar Primeiro Projeto
+                        + Create First Project
                       </button>
                     </div>
                   </div>
@@ -641,18 +638,26 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                         className="group relative rounded-xl bg-[#0C0C10] border border-white/12 hover:border-white/40 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col overflow-visible"
                       >
                         <div className="relative aspect-video w-full overflow-hidden rounded-t-[11px] bg-[#070709] border-b border-white/10">
-                          <ProjectCardArtwork template={proj.template} />
+                          {resolveProjectSettings(proj).gameIcon ? (
+                            <img
+                              src={resolveProjectSettings(proj).gameIcon}
+                              alt=""
+                              className="absolute inset-0 w-full h-full object-contain p-4"
+                            />
+                          ) : (
+                            <ProjectCardArtwork template={proj.template} />
+                          )}
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               onRunProject(proj);
                             }}
-                            title="Executar jogo"
+                            title="Run game"
                             className="absolute bottom-2 right-2 h-7 px-2.5 rounded-md bg-black/75 hover:bg-emerald-500 hover:text-[#050507] text-white border border-white/20 text-[11px] font-semibold inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200 backdrop-blur-sm cursor-pointer"
                           >
                             <Play className="w-3 h-3" />
-                            Executar
+                            Run
                           </button>
                         </div>
 
@@ -679,7 +684,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                 );
                               }}
                               className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
-                              title="Opções do projeto"
+                              title="Project options"
                             >
                               <MoreVertical className="w-4 h-4" />
                             </button>
@@ -698,7 +703,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                   className="w-full px-3 py-2 text-left text-emerald-300 hover:bg-emerald-500 hover:text-[#050507] flex items-center gap-2 font-semibold cursor-pointer"
                                 >
                                   <Play className="w-3.5 h-3.5" />
-                                  Executar Jogo
+                                  Run Game
                                 </button>
                                 <button
                                   type="button"
@@ -710,7 +715,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                   className="w-full px-3 py-2 text-left text-zinc-200 hover:bg-white hover:text-[#070709] flex items-center gap-2 cursor-pointer"
                                 >
                                   <Sliders className="w-3.5 h-3.5" />
-                                  Configurações do Projeto
+                                  Project Settings
                                 </button>
                                 <button
                                   type="button"
@@ -721,7 +726,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                   className="w-full px-3 py-2 text-left text-zinc-200 hover:bg-white hover:text-[#070709] flex items-center gap-2 cursor-pointer"
                                 >
                                   <Copy className="w-3.5 h-3.5" />
-                                  Duplicar Projeto
+                                  Duplicate Project
                                 </button>
                                 <button
                                   type="button"
@@ -732,7 +737,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                   className="w-full px-3 py-2 text-left text-zinc-200 hover:bg-white hover:text-[#070709] flex items-center gap-2 cursor-pointer"
                                 >
                                   <Download className="w-3.5 h-3.5" />
-                                  Salvar .pixelproj.json
+                                  Save .pixelproj.json
                                 </button>
                                 <div className="my-1 border-t border-white/10" />
                                 <button
@@ -744,7 +749,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                   className="w-full px-3 py-2 text-left text-red-400 hover:bg-red-500 hover:text-white flex items-center gap-2 cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
-                                  Excluir Projeto
+                                  Delete Project
                                 </button>
                               </div>
                             )}
@@ -762,16 +767,16 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
             <section key="pc_sec_learn" className="px-tab-enter flex flex-col gap-6">
               <div>
                 <h2 className="font-display text-2xl font-bold text-white">
-                  Aprender Pixel Studio Pictures
+                  Learn Pixel Engine
                 </h2>
                 <p className="text-sm text-zinc-400 mt-1">
-                  Guias práticos para criação de cenas, física, escultura de terrenos e scripts em C# ou JavaScript.
+                  Practical guides for scenes, physics, terrain sculpting and C# or JavaScript scripts.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-5 rounded-xl bg-[#0C0C10] border border-white/12 flex flex-col gap-3">
                   <h3 className="font-display text-sm font-semibold text-white">
-                    API de Scripts C# (PixelBehaviour)
+                    C# Script API (PixelBehaviour)
                   </h3>
                   <pre className="p-3 rounded-lg bg-[#060608] border border-white/10 font-mono-tabular text-xs text-zinc-300 overflow-x-auto">{`public class PlayerController : PixelBehaviour {
     public float speed = 7.5f;
@@ -785,24 +790,24 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 </div>
                 <div className="p-5 rounded-xl bg-[#0C0C10] border border-white/12 flex flex-col gap-3">
                   <h3 className="font-display text-sm font-semibold text-white">
-                    Atalhos do Editor & Viewport
+                    Editor & Viewport Shortcuts
                   </h3>
                   <div className="flex flex-col gap-2 text-xs text-zinc-300">
                     <div className="flex justify-between py-1.5 border-b border-white/8">
-                      <span>Ferramenta Mover / Girar / Escalar</span>
+                      <span>Move / Rotate / Scale Tool</span>
                       <span className="font-mono-tabular text-white">W / E / R</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-white/8">
-                      <span>Focar Objeto Selecionado</span>
+                      <span>Focus Selected Object</span>
                       <span className="font-mono-tabular text-white">F</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-white/8">
-                      <span>Desfazer / Refazer</span>
+                      <span>Undo / Redo</span>
                       <span className="font-mono-tabular text-white">Ctrl+Z / Ctrl+Y</span>
                     </div>
                     <div className="flex justify-between py-1.5">
-                      <span>Mover Player no Play Mode</span>
-                      <span className="font-mono-tabular text-white">WASD + Espaço</span>
+                      <span>Move Player in Play Mode</span>
+                      <span className="font-mono-tabular text-white">WASD + Space</span>
                     </div>
                   </div>
                 </div>
@@ -815,16 +820,16 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
               <div className="flex flex-row items-center justify-between gap-4 shrink-0">
                 <div>
                   <h2 className="font-display text-2xl font-bold text-white">
-                    Configurações do Projeto
+                    Project Settings
                   </h2>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Defina o local de salvamento no disco, renderizador WebGL, física, plugins e mapeamento de teclas.
+                    Set the save location on disk, WebGL renderer, physics, plugins and key bindings.
                   </p>
                 </div>
 
                 {projects.length > 0 && (
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-zinc-400">Projeto:</span>
+                    <span className="text-xs text-zinc-400">Project:</span>
                     <PixelSelect
                       value={selectedConfigProject?.id || ''}
                       onChange={(val) => setSettingsProjectId(val)}
@@ -847,7 +852,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-white">
-                      Local Padrão de Salvamento dos Projetos
+                      Default Project Save Location
                     </div>
                     <div className="text-[11px] text-zinc-400 font-mono-tabular truncate">
                       {settings.defaultLocationPath || 'PixelProjects'}
@@ -865,7 +870,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                       })
                     }
                     className="w-56 h-9 px-3 rounded-lg bg-[#060608] border border-white/15 text-xs text-white font-mono-tabular focus:outline-none focus:border-white"
-                    placeholder="Caminho da pasta"
+                    placeholder="Folder path"
                   />
                   <button
                     type="button"
@@ -873,7 +878,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     className="h-9 px-4 rounded-lg bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <FolderOpen className="w-3.5 h-3.5" />
-                    Selecionar Local
+                    Select Location
                   </button>
                 </div>
               </div>
@@ -886,7 +891,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     onClick={() => setWorkspaceNotice(null)}
                     className="text-zinc-400 hover:text-white cursor-pointer"
                   >
-                    Fechar
+                    Close
                   </button>
                 </div>
               )}
@@ -904,10 +909,10 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 <div className="flex-1 rounded-xl border border-white/12 bg-[#0C0C10] p-8 flex flex-row items-center justify-between gap-6">
                   <div>
                     <h3 className="font-display text-base font-semibold text-white">
-                      Nenhum projeto selecionado para configurar
+                      No project selected to configure
                     </h3>
                     <p className="text-xs text-zinc-400 mt-1">
-                      Crie um projeto ou importe um existente para editar as configurações de física, gráficos, input e build.
+                      Create a project or import an existing one to edit physics, graphics, input and build settings.
                     </p>
                   </div>
                   <button
@@ -915,7 +920,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     onClick={() => setIsCreateOpen(true)}
                     className="h-10 px-5 rounded-lg bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 cursor-pointer whitespace-nowrap"
                   >
-                    + Novo Projeto
+                    + New Project
                   </button>
                 </div>
               )}
@@ -930,26 +935,26 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 </div>
                 <div>
                   <h2 className="font-display text-2xl font-bold text-white">
-                    Pixel Studio Pictures
+                    Pixel Engine
                   </h2>
                   <p className="text-xs text-zinc-400">
-                    Estúdio e motor completo para criação de jogos 2D e 3D em WebGL PBR
+                    Complete engine for 2D and 3D game development in WebGL PBR
                   </p>
                 </div>
               </div>
               <div className="p-6 rounded-xl bg-[#0C0C10] border border-white/12 text-sm text-zinc-300 leading-relaxed flex flex-col gap-3">
                 <p>
-                  Desenvolvida com arquitetura modular de cena, esqueletos humanoides com rigging, AnimationPlayer e AnimationTree profissionais, física AABB/Esfera/Cápsula com raycast e triggers, mundos gigantes por chunks (LOD0/1/2), programação visual por nós (Blueprints), shaders GLSL customizáveis, água animada e compilador integrado para C# e JavaScript.
+                  Built with a modular scene architecture, rigged humanoid skeletons, professional AnimationPlayer and AnimationTree, AABB/Sphere/Capsule physics with raycast and triggers, giant chunked worlds (LOD0/1/2), visual node scripting (Blueprints), customizable GLSL shaders, animated water and a built-in C# and JavaScript compiler.
                 </p>
                 <p>
-                  Todos os projetos são persistidos localmente com organização res:// e exportáveis com scaffolds e pacotes nativos para Android, iOS, Windows, Linux e macOS.
+                  All projects are stored locally with res:// organization and can be exported with scaffolds and native packages for Android, iOS, Windows, Linux and macOS.
                 </p>
               </div>
               <div className="p-5 rounded-xl bg-[#0C0C10] border border-white/12 flex flex-col gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-white">Legal</h3>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Termos de uso e política de privacidade do aplicativo.
+                    Terms of use and privacy policy for the app.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -958,14 +963,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     onClick={() => setLegalDoc('terms')}
                     className="h-8 px-3 rounded-[3px] bg-[#14141A] border border-white/15 text-xs text-zinc-200 hover:text-white hover:border-white/40 cursor-pointer"
                   >
-                    Termos de Uso
+                    Terms of Use
                   </button>
                   <button
                     type="button"
                     onClick={() => setLegalDoc('privacy')}
                     className="h-8 px-3 rounded-[3px] bg-[#14141A] border border-white/15 text-xs text-zinc-200 hover:text-white hover:border-white/40 cursor-pointer"
                   >
-                    Política de Privacidade
+                    Privacy Policy
                   </button>
                 </div>
               </div>
@@ -980,7 +985,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
           <div className="px-modal-enter w-full max-w-2xl bg-[#0C0C10] border border-white/15 rounded-xl overflow-hidden shadow-2xl">
             <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
               <h2 className="font-display text-base font-semibold text-white">
-                Criar Novo Projeto
+                Create New Project
               </h2>
               <button
                 type="button"
@@ -995,7 +1000,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                    Nome do Projeto
+                    Project Name
                   </label>
                   <input
                     type="text"
@@ -1003,12 +1008,12 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     className="w-full h-10 px-3 rounded-lg bg-[#060608] border border-white/15 text-sm text-white focus:outline-none focus:border-white"
-                    placeholder="Ex: Meu Jogo 3D"
+                    placeholder="e.g. My Game 3D"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                    Dimensão da Engine
+                    Engine Dimension
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {(['3D', '2D'] as const).map((dim) => (
@@ -1029,17 +1034,17 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                             : 'bg-[#060608] text-zinc-300 border-white/15 hover:border-white/35'
                         }`}
                       >
-                        Modo {dim}
+                        Mode {dim}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
 
-              {/* Local do Projeto + Botão Selecionar Local */}
+              {/* Local do Projeto + Botão Select Location */}
               <div>
                 <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                  Local do Projeto (Pasta no Dispositivo)
+                  Project Location (Folder on Device)
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -1048,7 +1053,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     value={newLocation}
                     onChange={(e) => setNewLocation(e.target.value)}
                     className="flex-1 h-10 px-3 rounded-lg bg-[#060608] border border-white/15 text-xs font-mono-tabular text-white focus:outline-none focus:border-white"
-                    placeholder="Ex: C:/MeusJogos ou PixelProjects"
+                    placeholder="e.g. C:/MyGames or PixelProjects"
                   />
                   <button
                     type="button"
@@ -1056,11 +1061,11 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     className="h-10 px-4 rounded-lg bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 inline-flex items-center gap-2 shrink-0 cursor-pointer"
                   >
                     <FolderOpen className="w-3.5 h-3.5" />
-                    Selecionar Local
+                    Select Location
                   </button>
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-1 font-mono-tabular truncate">
-                  Destino final: {newLocation.replace(/[\\/]+$/, '') || 'PixelProjects'}/
+                  Final destination: {newLocation.replace(/[\\/]+$/, '') || 'PixelProjects'}/
                   {sanitizeFolderName(newName)}
                 </div>
               </div>
@@ -1068,12 +1073,12 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
               {/* Configuração Real do Projeto */}
               <div>
                 <label className="block text-xs font-medium text-zinc-300 mb-2">
-                  Configurações Reais do Projeto
+                  Real Project Settings
                 </label>
                 <div className="grid grid-cols-4 gap-3">
                   <div>
                     <span className="block text-[11px] text-zinc-400 mb-1">
-                      Resolução Alvo
+                      Target Resolution
                     </span>
                     <PixelSelect
                       value={newResolution}
@@ -1086,14 +1091,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                         { value: '1080p', label: '1080p' },
                         { value: '720p', label: '720p' },
                         { value: '1440p', label: '1440p' },
-                        { value: 'Livre', label: 'Livre' },
+                        { value: 'Free', label: 'Free' },
                       ]}
                       className="w-full h-9 px-2.5 rounded-lg"
                     />
                   </div>
                   <div>
                     <span className="block text-[11px] text-zinc-400 mb-1">
-                      Taxa de FPS
+                      Frame Rate
                     </span>
                     <PixelSelect
                       value={String(newFps)}
@@ -1110,7 +1115,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   </div>
                   <div>
                     <span className="block text-[11px] text-zinc-400 mb-1">
-                      Gravidade Y
+                      Gravity Y
                     </span>
                     <input
                       type="number"
@@ -1122,7 +1127,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   </div>
                   <div>
                     <span className="block text-[11px] text-zinc-400 mb-1">
-                      Linguagem Base
+                      Base Language
                     </span>
                     <PixelSelect
                       value={newScriptLang}
@@ -1141,7 +1146,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-zinc-300 mb-2">
-                  Cena Base do Novo Projeto
+                  Base Scene for New Project
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   {TEMPLATE_OPTIONS.map((tpl) => {
@@ -1183,13 +1188,13 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   onClick={() => setIsCreateOpen(false)}
                   className="h-10 px-4 rounded-lg bg-[#141419] border border-white/12 text-xs font-medium text-zinc-300 hover:text-white cursor-pointer"
                 >
-                  Cancelar
+                  Cancel
                 </button>
                 <button
                   type="submit"
                   className="h-10 px-6 rounded-lg bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
                 >
-                  Criar e Abrir no Editor
+                  Create and Open in Editor
                 </button>
               </div>
             </form>
@@ -1205,8 +1210,8 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
               onImportProject(res.project);
             } else {
               const proj = buildNewProject({
-                name: res.scenes[0]?.name || 'Projeto Importado',
-                description: 'Projeto importado via pipeline res://',
+                name: res.scenes[0]?.name || 'Imported Project',
+                description: 'Project imported via res:// pipeline',
                 dimension: '3D',
                 template: 'empty',
               });

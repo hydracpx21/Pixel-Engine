@@ -100,7 +100,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
               }`}
             >
               <Terminal className="w-3 h-3" />
-              Saída
+              Output
             </button>
             <button
               type="button"
@@ -112,7 +112,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
               }`}
             >
               <Activity className="w-3 h-3" />
-              Depurador
+              Debugger
             </button>
           </div>
           <div className="flex items-center gap-1.5">
@@ -151,7 +151,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
             <button
               type="button"
               onClick={onClear}
-              title="Limpar saída"
+              title="Clear output"
               className="text-zinc-400 hover:text-white p-1 rounded hover:bg-white/10 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -160,7 +160,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                title="Ocultar painel"
+                title="Hide panel"
                 className="text-zinc-400 hover:text-white p-1 rounded hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -180,7 +180,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
-              Saída ({logs.length})
+              Output ({logs.length})
             </button>
             <button
               type="button"
@@ -191,7 +191,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
-              Depurador
+              Debugger
             </button>
             {counts.errors > 0 && (
               <button
@@ -209,7 +209,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
           <button
             type="button"
             onClick={onClear}
-            title="Limpar saída"
+            title="Clear output"
             className="text-zinc-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-white/10 text-[10px] inline-flex items-center gap-1 cursor-pointer"
           >
             <Trash2 className="w-3 h-3" />
@@ -226,10 +226,10 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
               <div className="text-zinc-500 text-xs">
                 {levelFilter === 'all' ? (
                   <>
-                    Digite <span className="text-zinc-300">help</span> para ver os comandos da engine.
+                    Type <span className="text-zinc-300">help</span> to see engine commands.
                   </>
                 ) : (
-                  'Nenhuma entrada para este filtro.'
+                  'No entries for this filter.'
                 )}
               </div>
             ) : (
@@ -281,9 +281,9 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
         <div className="flex-1 overflow-y-auto p-2.5 text-[11px] font-mono-tabular flex flex-col gap-2">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             <div className="p-2 rounded bg-[#07070A] border border-white/10">
-              <div className="text-[9px] text-zinc-500 uppercase">Estado</div>
+              <div className="text-[9px] text-zinc-500 uppercase">State</div>
               <div className="text-white font-semibold mt-0.5">
-                {isPlaying ? (isPaused ? 'PAUSADO' : 'EM EXECUÇÃO') : 'EDITOR'}
+                {isPlaying ? (isPaused ? 'PAUSED' : 'RUNNING') : 'EDITOR'}
               </div>
             </div>
             <div className="p-2 rounded bg-[#07070A] border border-white/10">
@@ -293,13 +293,13 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
               </div>
             </div>
             <div className="p-2 rounded bg-[#07070A] border border-white/10">
-              <div className="text-[9px] text-zinc-500 uppercase">Triângulos</div>
+              <div className="text-[9px] text-zinc-500 uppercase">Triangles</div>
               <div className="text-white font-semibold mt-0.5">
                 {(metrics?.triangles ?? 0).toLocaleString('pt-BR')}
               </div>
             </div>
             <div className="p-2 rounded bg-[#07070A] border border-white/10">
-              <div className="text-[9px] text-zinc-500 uppercase">Nós / Física</div>
+              <div className="text-[9px] text-zinc-500 uppercase">Nodes / Physics</div>
               <div className="text-white font-semibold mt-0.5">
                 {runtimeStats.activeCount}/{sceneObjects.length} · {runtimeStats.physicsCount} phys
               </div>
@@ -309,20 +309,20 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             <div className="p-2 rounded bg-[#07070A] border border-white/10 flex flex-col gap-1">
               <div className="text-[10px] text-zinc-400 font-semibold">
-                Runtime & Lógica
+                Runtime & Logic
               </div>
               <div className="text-zinc-300">
                 Scripts ativos: {runtimeStats.scriptCount} · Blueprints: {runtimeStats.bpCount}
               </div>
               <div className="text-zinc-400">
-                Erros: <span className={counts.errors > 0 ? 'text-red-400' : 'text-zinc-200'}>{counts.errors}</span> · Avisos:{' '}
+                Errors: <span className={counts.errors > 0 ? 'text-red-400' : 'text-zinc-200'}>{counts.errors}</span> · Warnings:{' '}
                 <span className={counts.warns > 0 ? 'text-amber-300' : 'text-zinc-200'}>{counts.warns}</span>
               </div>
             </div>
 
             <div className="p-2 rounded bg-[#07070A] border border-white/10 flex flex-col gap-1">
               <div className="text-[10px] text-zinc-400 font-semibold">
-                Nó Inspecionado
+                Inspected Node
               </div>
               {selectedObject ? (
                 <>
@@ -337,7 +337,7 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
                   </div>
                 </>
               ) : (
-                <div className="text-zinc-500">Nenhum nó selecionado.</div>
+                <div className="text-zinc-500">No node selected.</div>
               )}
             </div>
           </div>

@@ -101,7 +101,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
         activePreset
       );
       const kb = Math.max(1, Math.round(res.byteSize / 1024));
-      const msg = `Pacote ${meta.label} (${res.fileName}) gerado com ${res.fileCount} arquivos (${kb} KB).`;
+      const msg = `Package ${meta.label} (${res.fileName}) generated with ${res.fileCount} files (${kb} KB).`;
       setLastExportMsg(msg);
       onExportSuccess?.(msg);
     } finally {
@@ -117,7 +117,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-white" />
             <h2 className="font-display text-sm font-semibold text-white">
-              Exportação Nativa Multiplataforma — {project.name}
+              Cross-Platform Native Export — {project.name}
             </h2>
           </div>
           <button
@@ -134,7 +134,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
           {/* Left Presets List (Android, iOS, Windows, Linux, macOS — NO WEB) */}
           <aside className="w-56 border-r border-white/10 bg-[#08080B] p-2.5 flex flex-col gap-1.5 shrink-0">
             <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-              Alvos Nativos
+              Native Targets
             </div>
             {PLATFORM_ORDER.map((pid) => {
               const Icon = PLATFORM_ICONS[pid];
@@ -169,13 +169,13 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
             <div className="mt-auto p-2.5 rounded-lg bg-[#0D0D12] border border-white/10 text-[11px] text-zinc-400 space-y-1">
               <div className="font-semibold text-zinc-200 flex items-center gap-1.5">
                 <HardDrive className="w-3 h-3" />
-                Conteúdo do Pacote
+                Package Contents
               </div>
-              <div>Cenas: {project.scenes.length}</div>
-              <div>Chunks Mundo: {chunkCount}</div>
-              <div>Clipes Esqueleto: {(project.animations || []).length}</div>
+              <div>Scenes: {project.scenes.length}</div>
+              <div>World Chunks: {chunkCount}</div>
+              <div>Skeleton Clips: {(project.animations || []).length}</div>
               <div>Scripts C#/JS: {project.scripts.length}</div>
-              <div>Modelos 3D: {(project.models || []).length}</div>
+              <div>3D Models: {(project.models || []).length}</div>
             </div>
           </aside>
 
@@ -187,7 +187,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
                   {meta.label} — {meta.extension}
                 </h3>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
-                  Backend Gráfico: {meta.runtimeName}
+                  Graphics Backend: {meta.runtimeName}
                 </p>
               </div>
               <span className="px-2.5 py-1 rounded bg-[#14141A] border border-white/15 font-mono-tabular text-[11px] text-zinc-200">
@@ -198,7 +198,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
             <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-[11px] text-zinc-400 mb-1">
-                  Nome do Aplicativo
+                  Application Name
                 </label>
                 <input
                   type="text"
@@ -224,7 +224,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
 
               <div>
                 <label className="block text-[11px] text-zinc-400 mb-1">
-                  Versão (Semantic)
+                  Version (Semantic)
                 </label>
                 <input
                   type="text"
@@ -255,7 +255,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
 
               <div>
                 <label className="block text-[11px] text-zinc-400 mb-1">
-                  Arquitetura CPU
+                  CPU Architecture
                 </label>
                 <PixelSelect
                   value={activePreset.architecture}
@@ -277,7 +277,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
 
               <div>
                 <label className="block text-[11px] text-zinc-400 mb-1">
-                  Backend Gráfico Nativo
+                  Native Graphics Backend
                 </label>
                 <PixelSelect
                   value={activePreset.graphicsApi}
@@ -299,7 +299,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
                       ? [{ value: 'direct3d12', label: 'Direct3D 12' }]
                       : []),
                     ...(selectedPlatform === 'android'
-                      ? [{ value: 'opengl_es3', label: 'OpenGL ES 3.2 (Compatibilidade)' }]
+                      ? [{ value: 'opengl_es3', label: 'OpenGL ES 3.2 (Compatibility)' }]
                       : []),
                   ]}
                   className="w-full h-9 px-3 rounded-lg"
@@ -309,7 +309,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <label className="flex items-center justify-between p-3 rounded-lg bg-[#08080B] border border-white/10 cursor-pointer">
-                <span className="text-zinc-200">Comprimir Assets res:// (DEFLATE)</span>
+                <span className="text-zinc-200">Compress Assets res:// (DEFLATE)</span>
                 <input
                   type="checkbox"
                   checked={activePreset.compressAssets}
@@ -321,7 +321,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-lg bg-[#08080B] border border-white/10 cursor-pointer">
-                <span className="text-zinc-200">Iniciar em Tela Cheia</span>
+                <span className="text-zinc-200">Start in Fullscreen</span>
                 <input
                   type="checkbox"
                   checked={activePreset.fullscreen}
@@ -343,7 +343,7 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
             <div className="mt-auto pt-3 border-t border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2 text-[11px] text-zinc-400">
                 <Cpu className="w-3.5 h-3.5" />
-                <span>Inclui scaffolds CMake/Gradle/Xcode + Scripts compilados + Chunks</span>
+                <span>Includes CMake/Gradle/Xcode scaffolds + compiled scripts + chunks</span>
               </div>
               <button
                 type="button"
@@ -353,8 +353,8 @@ export const NativeExportModal: React.FC<NativeExportModalProps> = ({
               >
                 <Download className="w-3.5 h-3.5" />
                 {exporting
-                  ? 'Empacotando Build...'
-                  : `Exportar Projeto ${meta.label} (.zip)`}
+                  ? 'Packaging Build...'
+                  : `Export Project ${meta.label} (.zip)`}
               </button>
             </div>
           </div>

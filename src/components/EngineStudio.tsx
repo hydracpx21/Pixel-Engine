@@ -192,20 +192,20 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     initialProject.materials[0]?.id || ''
   );
   const [showTranspiled, setShowTranspiled] = useState(false);
-  const [statusLabel, setStatusLabel] = useState('Pronto');
+  const [statusLabel, setStatusLabel] = useState('Ready');
 
   const [logs, setLogs] = useState<ConsoleLogEntry[]>([
     {
       id: 'init_1',
       level: 'info',
-      message: 'Pixel Studio Pictures iniciada.',
+      message: 'Pixel Engine started.',
       timestamp: new Date().toTimeString().slice(0, 8),
       source: 'Engine',
     },
     {
       id: 'init_2',
       level: 'info',
-      message: `Projeto "${initialProject.name}" carregado (${initialProject.dimension}).`,
+      message: `Project "${initialProject.name}" loaded (${initialProject.dimension}).`,
       timestamp: new Date().toTimeString().slice(0, 8),
       source: 'Scene',
     },
@@ -355,7 +355,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       const previous = st[st.length - 1];
       setRedoStack((r) => [...r, project]);
       setProject(previous);
-      setStatusLabel('Ação desfeita');
+      setStatusLabel('Action undone');
       return st.slice(0, -1);
     });
   }, [project]);
@@ -366,7 +366,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       const next = st[st.length - 1];
       setUndoStack((u) => [...u, project]);
       setProject(next);
-      setStatusLabel('Ação refeita');
+      setStatusLabel('Action redone');
       return st.slice(0, -1);
     });
   }, [project]);
@@ -671,7 +671,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     setCenterTab('animation');
     pushLog({
       level: 'info',
-      message: `Clipe "${newClip.name}" criado em res://animations.`,
+      message: `Clip "${newClip.name}" created in res://animations.`,
       source: 'Animation',
     });
   }, [project.animations, commitProjectMutation, pushLog]);
@@ -756,7 +756,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           castShadow: true,
         };
       } else if (preset === 'dir_light') {
-        base.name = 'Luz Direcional';
+        base.name = 'Directional Light';
         base.tag = 'Light';
         base.transform.position = { x: 15, y: 25, z: 12 };
         base.light = {
@@ -768,7 +768,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           castShadow: true,
         };
       } else if (preset === 'camera') {
-        base.name = 'Câmera';
+        base.name = 'Camera';
         base.tag = 'MainCamera';
         base.transform.position = { x: 0, y: 5, z: 12 };
         base.camera = {
@@ -781,7 +781,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
         };
       } else if (preset === 'terrain') {
         const segs = 48;
-        base.name = 'Terreno';
+        base.name = 'Terrain';
         base.tag = 'Terrain';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.terrain = {
@@ -793,7 +793,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           heightDeltas: new Array((segs + 1) * (segs + 1)).fill(0),
         };
       } else if (preset === 'world_terrain') {
-        base.name = 'Mundo Gigante (2048m)';
+        base.name = 'Giant World (2048m)';
         base.tag = 'Terrain';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.terrain = {
@@ -806,7 +806,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           worldPartition: createDefaultWorldPartition(2048, 64),
         };
       } else if (preset === 'rigged_character') {
-        base.name = 'Personagem Rigged';
+        base.name = 'Rigged Character';
         base.tag = 'Player';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.mesh = {
@@ -845,7 +845,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           bounciness: 0.05,
         };
       } else if (preset === 'water') {
-        base.name = 'Água';
+        base.name = 'Water';
         base.tag = 'Water';
         base.transform.position = { x: 0, y: -0.35, z: 0 };
         base.water = {
@@ -857,7 +857,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           opacity: 0.85,
         };
       } else if (preset === 'vegetation') {
-        base.name = 'Vegetação';
+        base.name = 'Vegetation';
         base.tag = 'Vegetation';
         base.transform.position = { x: 0, y: 0, z: 0 };
         base.vegetation = {
@@ -878,14 +878,14 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           torus: 'Torus',
           plane: 'Plane',
           composite_character: 'Player (1.80m)',
-          composite_car: 'Carro (4.50m)',
-          composite_door: 'Porta (2.20m)',
-          composite_stairs: 'Escada (0.18m)',
+          composite_car: 'Car (4.50m)',
+          composite_door: 'Door (2.20m)',
+          composite_stairs: 'Stairs (0.18m)',
           composite_crate: 'Supply Crate',
           composite_crystal: 'Crystal',
           composite_tree: 'Pine Tree',
-          sprite2d: 'Sprite 2D',
-          imported_model: 'Modelo 3D',
+          sprite2d: '2D Sprite',
+          imported_model: '3D Model',
         };
         base.name = labels[preset];
         if (
@@ -954,7 +954,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       setSelectedId(id);
       pushLog({
         level: 'info',
-        message: `Objeto "${base.name}" adicionado à cena.`,
+        message: `Object "${base.name}" added to the scene.`,
         source: 'Scene',
       });
     },
@@ -1014,7 +1014,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       setFocusTrigger((c) => c + 1);
       pushLog({
         level: 'info',
-        message: `Modelo "${model.name}" (${model.format.toUpperCase()} · ${dims.x.toFixed(2)}×${dims.y.toFixed(2)}×${dims.z.toFixed(2)}m · ${model.triangleCount.toLocaleString('pt-BR')} tris) adicionado à cena.`,
+        message: `Model "${model.name}" (${model.format.toUpperCase()} · ${dims.x.toFixed(2)}×${dims.y.toFixed(2)}×${dims.z.toFixed(2)}m · ${model.triangleCount.toLocaleString('en-US')} tris) added to the scene.`,
         source: 'Models',
       });
     },
@@ -1044,13 +1044,13 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
             });
             pushLog({
               level: 'info',
-              message: `${pkg.textures.length} textura(s) extraída(s) e adicionada(s) ao projeto.`,
+              message: `${pkg.textures.length} texture(s) extracted and added to the project.`,
               source: 'Importer',
             });
           } else {
             pushLog({
               level: 'warn',
-              message: 'Nenhum modelo 3D válido (.glb, .gltf, .fbx, .obj ou .zip) encontrado nos arquivos selecionados.',
+              message: 'No valid 3D model (.glb, .gltf, .fbx, .obj or .zip) found in the selected files.',
               source: 'Importer',
             });
           }
@@ -1224,7 +1224,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
         const extra = pkg.spawnInfos.length > 3 ? ` +${pkg.spawnInfos.length - 3}` : '';
         pushLog({
           level: 'info',
-          message: `Importado(s): ${summaryList}${extra} · ${pkg.textures.length} textura(s), ${pkg.materials.length} material(is), ${pkg.animations.length} clipe(s).`,
+          message: `Imported: ${summaryList}${extra} · ${pkg.textures.length} texture(s), ${pkg.materials.length} material(s), ${pkg.animations.length} clip(s).`,
           source: 'Importer',
         });
       } catch (err) {
@@ -1233,7 +1233,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           message:
             err instanceof Error
               ? err.message
-              : 'Falha ao importar pacote/modelo 3D.',
+              : 'Failed to import 3D package/model.',
           source: 'Importer',
         });
       }
@@ -1279,7 +1279,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           });
           pushLog({
             level: 'info',
-            message: `Textura "${tex.name}" (${tex.width || '?'}×${tex.height || '?'}) importada.`,
+            message: `Texture "${tex.name}" (${tex.width || '?'}×${tex.height || '?'}) imported.`,
             source: 'Textures',
           });
         } catch (err) {
@@ -1288,7 +1288,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
             message:
               err instanceof Error
                 ? err.message
-                : `Falha ao importar textura ${file.name}.`,
+                : `Failed to import texture ${file.name}.`,
             source: 'Textures',
           });
         }
@@ -1312,7 +1312,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     const copy: GameObject = {
       ...JSON.parse(JSON.stringify(src)),
       id: `obj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      name: `${src.name} (Cópia)`,
+      name: `${src.name} (Copy)`,
       transform: {
         ...src.transform,
         position: {
@@ -1342,7 +1342,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       if (!target || target.mesh?.geometry !== 'imported_model' || !target.mesh.modelId) {
         pushLog({
           level: 'warn',
-          message: 'Make Local disponível apenas para modelos 3D importados.',
+          message: 'Make Local is only available for imported 3D models.',
           source: 'Scene',
         });
         return;
@@ -1351,7 +1351,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       if (!model) {
         pushLog({
           level: 'warn',
-          message: 'Modelo de origem não encontrado.',
+          message: 'Source model not found.',
           source: 'Scene',
         });
         return;
@@ -1362,7 +1362,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       if (namedSubMeshes.length > 64) {
         pushLog({
           level: 'warn',
-          message: `Modelo com ${namedSubMeshes.length} sub-malhas é grande demais para Make Local (limite 64).`,
+          message: `Model with ${namedSubMeshes.length} sub-meshes is too large for Make Local (limit 64).`,
           source: 'Scene',
         });
         return;
@@ -1458,7 +1458,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       setSelectedId(target.id);
       pushLog({
         level: 'info',
-        message: `Make Local: "${target.name}" expandido em ${children.length} nó(s) com ${nextMaterials.length} material(is) local(is).`,
+        message: `Make Local: "${target.name}" expanded into ${children.length} node(s) with ${nextMaterials.length} local material(s).`,
         source: 'Scene',
       });
     },
@@ -1467,13 +1467,13 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
 
   const handleSave = useCallback(() => {
     onSaveProject(project);
-    setStatusLabel('Projeto salvo');
+    setStatusLabel('Project saved');
     pushLog({
       level: 'info',
-      message: `Projeto "${project.name}" salvo localmente em ${resolvedSettings.localPath}.`,
+      message: `Project "${project.name}" saved locally at ${resolvedSettings.localPath}.`,
       source: 'Storage',
     });
-    setTimeout(() => setStatusLabel(isPlaying ? 'Simulando' : 'Pronto'), 2000);
+    setTimeout(() => setStatusLabel(isPlaying ? 'Simulando' : 'Ready'), 2000);
   }, [onSaveProject, project, pushLog, isPlaying, resolvedSettings.localPath]);
 
   useEffect(() => {
@@ -1503,7 +1503,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       setStatusLabel('Simulando');
       pushLog({
         level: 'info',
-        message: 'Play Mode iniciado (Física + Scripts C#/JS ativos).',
+        message: 'Play Mode started (Physics + C#/JS scripts active).',
         source: 'Runtime',
       });
     } else if (isPaused) {
@@ -1516,7 +1516,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     if (!isPlaying) return;
     setIsPaused((p) => {
       const next = !p;
-      setStatusLabel(next ? 'Pausado' : 'Simulando');
+      setStatusLabel(next ? 'Paused' : 'Simulando');
       return next;
     });
   }, [isPlaying]);
@@ -1525,10 +1525,10 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     if (!isPlaying) return;
     setIsPlaying(false);
     setIsPaused(false);
-    setStatusLabel('Pronto');
+    setStatusLabel('Ready');
     pushLog({
       level: 'info',
-      message: 'Simulação encerrada. Cena restaurada.',
+      message: 'Simulation ended. Scene restored.',
       source: 'Runtime',
     });
   }, [isPlaying, pushLog]);
@@ -1541,7 +1541,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       pushLog({
         level: 'info',
         message:
-          'Comandos: play, pause, stop, save, clear, list, spawn box, spawn sphere, spawn light, spawn player',
+          'Commands: play, pause, stop, save, clear, list, spawn box, spawn sphere, spawn light, spawn player',
       });
     } else if (lower === 'clear') {
       setLogs([]);
@@ -1556,7 +1556,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     } else if (lower === 'list') {
       pushLog({
         level: 'info',
-        message: `Objetos (${activeScene.objects.length}): ${activeScene.objects
+        message: `Objects (${activeScene.objects.length}): ${activeScene.objects
           .map((o) => o.name)
           .join(', ')}`,
       });
@@ -1571,7 +1571,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     } else {
       pushLog({
         level: 'warn',
-        message: `Comando desconhecido: "${cmd}". Digite "help" para ver opções.`,
+        message: `Unknown command: "${cmd}". Type "help" to see options.`,
       });
     }
   };
@@ -1604,7 +1604,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
             name: `node_script_${idx}.gd`,
             language: 'gdscript',
             resourcePath: `res://scripts/node_script_${idx}.gd`,
-            code: `extends ${project.dimension === '2D' ? 'Node2D' : 'Node3D'}\n\n@export var speed: float = 4.0\n\nfunc _ready():\n\tprint("node_script_${idx}.gd pronto!")\n\nfunc _process(delta: float):\n\trotate_y(deg_to_rad(45.0) * delta)\n`,
+            code: `extends ${project.dimension === '2D' ? 'Node2D' : 'Node3D'}\n\n@export var speed: float = 4.0\n\nfunc _ready():\n\tprint("node_script_${idx}.gd ready!")\n\nfunc _process(delta: float):\n\trotate_y(deg_to_rad(45.0) * delta)\n`,
           }
         : lang === 'csharp'
         ? {
@@ -1612,14 +1612,14 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
             name: `Behaviour${idx}.cs`,
             language: 'csharp',
             resourcePath: `res://scripts/Behaviour${idx}.cs`,
-            code: `using PixelEngine;\n\npublic class Behaviour${idx} : PixelBehaviour\n{\n    public float speed = 4.0f;\n\n    void Start()\n    {\n        Debug.Log("Behaviour${idx} iniciado!");\n    }\n\n    void Update(float dt)\n    {\n        transform.Rotate(0f, 45f * dt, 0f);\n    }\n}`,
+            code: `using PixelEngine;\n\npublic class Behaviour${idx} : PixelBehaviour\n{\n    public float speed = 4.0f;\n\n    void Start()\n    {\n        Debug.Log("Behaviour${idx} started!");\n    }\n\n    void Update(float dt)\n    {\n        transform.Rotate(0f, 45f * dt, 0f);\n    }\n}`,
           }
         : {
             id,
             name: `Script${idx}.js`,
             language: 'javascript',
             resourcePath: `res://scripts/Script${idx}.js`,
-            code: `function onStart(self) {\n  debug.log("Script iniciado em " + self.name);\n}\n\nfunction onUpdate(self, dt) {\n  self.transform.rotation.y += 45 * dt;\n}`,
+            code: `function onStart(self) {\n  debug.log("Script started at " + self.name);\n}\n\nfunction onUpdate(self, dt) {\n  self.transform.rotation.y += 45 * dt;\n}`,
           };
     commitProjectMutation((prev) => ({
       ...prev,
@@ -1639,7 +1639,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     setActiveBlueprintId(bp.id);
     pushLog({
       level: 'info',
-      message: `Blueprint "${bp.name}" criado.`,
+      message: `Blueprint "${bp.name}" created.`,
       source: 'Blueprint',
     });
   };
@@ -1687,7 +1687,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     });
     pushLog({
       level: 'info',
-      message: `Blueprint "${bpName}" anexado em "${selectedObject.name}".`,
+      message: `Blueprint "${bpName}" attached to "${selectedObject.name}".`,
       source: 'Blueprint',
     });
   };
@@ -1731,7 +1731,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     setActiveMaterialId(id);
     pushLog({
       level: 'info',
-      message: `Material "${mat.name}" criado.`,
+      message: `Material "${mat.name}" created.`,
       source: 'Materials',
     });
   };
@@ -1752,13 +1752,13 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     if (res.error) {
       pushLog({
         level: 'error',
-        message: `Erro em ${currentScript.name}: ${res.error}`,
+        message: `Error in ${currentScript.name}: ${res.error}`,
         source: 'Compiler',
       });
     } else {
       pushLog({
         level: 'info',
-        message: `${currentScript.name} compilado sem erros.`,
+        message: `${currentScript.name} compiled with no errors.`,
         source: 'Compiler',
       });
     }
@@ -2052,7 +2052,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           });
           pushLog({
             level: 'info',
-            message: `Material aplicado em "${selectedObject.name}".`,
+            message: `Material applied to "${selectedObject.name}".`,
             source: 'Materials',
           });
         }}
@@ -2067,7 +2067,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           });
           pushLog({
             level: 'info',
-            message: `Pacote de texturas PBR essenciais carregado (${newTexs.length} texturas).`,
+            message: `Essential PBR texture pack loaded (${newTexs.length} textures).`,
             source: 'Textures',
           });
         }}
@@ -2094,16 +2094,20 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
               if (isPlaying) handleStop();
               onExitToManager(project);
             }}
-            title="Voltar para Projetos"
+            title="Back to Projects"
             className="w-7 h-7 rounded-md bg-[#111115] border border-white/10 hover:border-white/30 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
           >
             <FolderOpen className="w-3.5 h-3.5" />
           </button>
 
           <div className="flex items-center gap-2 pr-1">
-            <PixelLogoMark className="w-4 h-4 text-white" />
+            {resolvedSettings.gameIcon ? (
+              <img src={resolvedSettings.gameIcon} alt="" className="w-4 h-4 rounded-sm object-cover" />
+            ) : (
+              <PixelLogoMark className="w-4 h-4 text-white" />
+            )}
             <span className="font-display text-xs font-bold tracking-wider text-white whitespace-nowrap">
-              PIXEL STUDIO PICTURES
+              PIXEL ENGINE
             </span>
           </div>
 
@@ -2112,11 +2116,11 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           <nav className="flex items-center gap-1 text-xs text-zinc-300">
             {(
               [
-                { id: 'arquivo', label: 'Arquivo' },
-                { id: 'editar', label: 'Editar' },
-                { id: 'jogo', label: 'Jogo' },
-                { id: 'janela', label: 'Janela' },
-                { id: 'ajuda', label: 'Ajuda' },
+                { id: 'arquivo', label: 'File' },
+                { id: 'editar', label: 'Edit' },
+                { id: 'jogo', label: 'Game' },
+                { id: 'janela', label: 'Window' },
+                { id: 'ajuda', label: 'Help' },
               ] as const
             ).map((m) => (
               <div key={m.id} className="relative">
@@ -2150,7 +2154,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Salvar Projeto (Ctrl+S)
+                          Save Project (Ctrl+S)
                         </button>
                         <button
                           type="button"
@@ -2164,7 +2168,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                                 ...prev.scenes,
                                 {
                                   id,
-                                  name: `Cena_${prev.scenes.length + 1}`,
+                                  name: `Scene_${prev.scenes.length + 1}`,
                                   objects: tpl.objects,
                                   environment: tpl.environment,
                                 },
@@ -2174,7 +2178,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Nova Cena
+                          New Scene
                         </button>
                         <button
                           type="button"
@@ -2184,7 +2188,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Importar Modelo 3D (.fbx/.obj/.gltf/.glb)...
+                          Import 3D Model (.fbx/.obj/.gltf/.glb)...
                         </button>
                         <button
                           type="button"
@@ -2194,7 +2198,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Importar Textura (.png/.jpg/.webp)...
+                          Import Texture (.png/.jpg/.webp)...
                         </button>
                         <button
                           type="button"
@@ -2204,7 +2208,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Importar Godot 4 / .bm / ZIP...
+                          Import Godot 4 / .bm / ZIP...
                         </button>
                         <div className="my-1 border-t border-white/10" />
                         <button
@@ -2214,14 +2218,14 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             void downloadProjectAsBm(project).then((rep) =>
                               pushLog({
                                 level: 'info',
-                                message: `Exportado ${rep.outputName} (${rep.sceneCount} cenas, ${rep.rawFileCount} res:// preservados).`,
+                                message: `Exported ${rep.outputName} (${rep.sceneCount} scenes, ${rep.rawFileCount} res:// preserved).`,
                                 source: 'BM',
                               })
                             );
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Exportar Projeto (.bm)
+                          Export Project (.bm)
                         </button>
                         <button
                           type="button"
@@ -2230,14 +2234,14 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             void downloadProjectAsGodotZip(project).then((rep) =>
                               pushLog({
                                 level: 'info',
-                                message: `Exportado Godot 4: ${rep.outputName} (project.godot + ${rep.sceneCount} .tscn).`,
+                                message: `Exported Godot 4: ${rep.outputName} (project.godot + ${rep.sceneCount} .tscn).`,
                                 source: 'Godot4',
                               })
                             );
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Exportar Godot 4 (.zip / .godot)
+                          Export Godot 4 (.zip / .godot)
                         </button>
                         <button
                           type="button"
@@ -2247,7 +2251,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Conversor .bm ↔ .godot...
+                          .bm ↔ .godot Converter...
                         </button>
                         <button
                           type="button"
@@ -2268,7 +2272,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Exportar Build Nativa...
+                          Export Native Build...
                         </button>
                         <div className="my-1 border-t border-white/10" />
                         <button
@@ -2280,7 +2284,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Configurações do Projeto...
+                          Project Settings...
                         </button>
                         <button
                           type="button"
@@ -2311,7 +2315,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Voltar ao Project Manager
+                          Back to Project Manager
                         </button>
                       </>
                     )}
@@ -2326,7 +2330,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Desfazer (Ctrl+Z)
+                          Undo (Ctrl+Z)
                         </button>
                         <button
                           type="button"
@@ -2336,7 +2340,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Refazer (Ctrl+Y)
+                          Redo (Ctrl+Y)
                         </button>
                         {selectedId && (
                           <button
@@ -2347,7 +2351,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             }}
                             className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                           >
-                            Duplicar Selecionado
+                            Duplicate Selected
                           </button>
                         )}
                       </>
@@ -2363,7 +2367,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Iniciar Play Mode
+                          Start Play Mode
                         </button>
                         <button
                           type="button"
@@ -2373,7 +2377,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Adicionar Personagem Rigged
+                          Add Rigged Character
                         </button>
                         <button
                           type="button"
@@ -2383,7 +2387,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Adicionar Terreno Procedural
+                          Add Procedural Terrain
                         </button>
                         <button
                           type="button"
@@ -2393,7 +2397,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Adicionar Mundo Gigante (Chunks)
+                          Add Giant World (Chunks)
                         </button>
                         <button
                           type="button"
@@ -2403,13 +2407,13 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Adicionar Água Shader
+                          Add Water Shader
                         </button>
                         {pluginRegistry.tools.length > 0 && (
                           <>
                             <div className="my-1 border-t border-white/10" />
                             <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-zinc-500">
-                              Ferramentas de Plugins
+                              Plugin Tools
                             </div>
                             {pluginRegistry.tools.map((tool) => (
                               <button
@@ -2430,7 +2434,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           <>
                             <div className="my-1 border-t border-white/10" />
                             <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-zinc-500">
-                              Nós de Plugins
+                              Plugin Nodes
                             </div>
                             {pluginRegistry.customTypes.map((ct) => (
                               <button
@@ -2466,7 +2470,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                               className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer flex items-center justify-between"
                             >
                               <span>
-                                {isVis ? 'Ocultar' : 'Mostrar'} {meta.shortTitle}
+                                {isVis ? 'Hide' : 'Show'} {meta.shortTitle}
                               </span>
                               <span className="text-[10px] opacity-60 uppercase">
                                 {dockLayout[pid].side}
@@ -2483,7 +2487,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Resetar Layout de Painéis
+                          Reset Panel Layout
                         </button>
                       </>
                     )}
@@ -2497,7 +2501,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                         }}
                         className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                       >
-                        Atalhos & Guia Rápido
+                        Shortcuts & Quick Guide
                       </button>
                     )}
                   </div>
@@ -2507,7 +2511,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           </nav>
         </div>
 
-        {/* Center Zone: Pixel Studio Pictures Mode Switcher (Viewport / Game / Scripts) + 2D/3D */}
+        {/* Center Zone: Pixel Engine Mode Switcher (Viewport / Game / Scripts) + 2D/3D */}
         <div className="h-full flex items-center gap-3 shrink-0">
           <PixelTabBar
             variant="top"
@@ -2560,7 +2564,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
               type="button"
               onClick={handlePause}
               disabled={!isPlaying}
-              title="Pausar"
+              title="Pause"
               className={`w-7 h-7 rounded flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 ${
                 isPaused
                   ? 'bg-white text-[#070709]'
@@ -2573,7 +2577,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
               type="button"
               onClick={handleStop}
               disabled={!isPlaying}
-              title="Parar"
+              title="Stop"
               className="w-7 h-7 rounded flex items-center justify-center text-zinc-200 hover:bg-white/10 disabled:opacity-35 cursor-pointer"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
@@ -2584,7 +2588,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
 
       {/* MAIN ROBLOX-STUDIO DOCKABLE WORKSPACE */}
       <div className="flex-1 flex flex-row gap-2 p-2 overflow-hidden min-h-0 relative">
-        {/* Left + Center + Wide Bottom Dock Column (gives Arquivos & Materiais full horizontal room) */}
+        {/* Left + Center + Wide Bottom Dock Column (gives Files & Materials full horizontal room) */}
         <div className="flex-1 flex flex-col gap-1.5 min-w-0 min-h-0 overflow-hidden">
           <div className="flex-1 flex flex-row gap-2 min-w-0 min-h-0 overflow-hidden">
             {/* Left Minimized Lateral Rail */}
@@ -2659,7 +2663,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                 </>
               ) : (
                 <span className="-rotate-90 whitespace-nowrap font-semibold">
-                  Soltar Esquerda
+                  Undock Left
                 </span>
               )}
             </div>
@@ -2675,7 +2679,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                   type="button"
                   onClick={handleUndo}
                   disabled={undoStack.length === 0}
-                  title="Desfazer (Ctrl+Z)"
+                  title="Undo (Ctrl+Z)"
                   className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/8 disabled:opacity-30 cursor-pointer"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
@@ -2684,7 +2688,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                   type="button"
                   onClick={handleRedo}
                   disabled={redoStack.length === 0}
-                  title="Refazer (Ctrl+Y)"
+                  title="Redo (Ctrl+Y)"
                   className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/8 disabled:opacity-30 cursor-pointer"
                 >
                   <Redo2 className="w-3.5 h-3.5" />
@@ -2695,7 +2699,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddEntity('box')}
-                  title="Adicionar Cubo"
+                  title="Add Cube"
                   className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/8 cursor-pointer"
                 >
                   <Box className="w-3.5 h-3.5" />
@@ -2703,7 +2707,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddEntity('point_light')}
-                  title="Adicionar Luz"
+                  title="Add Light"
                   className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/8 cursor-pointer"
                 >
                   <Sun className="w-3.5 h-3.5" />
@@ -2711,7 +2715,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddEntity('camera')}
-                  title="Adicionar Câmera"
+                  title="Add Camera"
                   className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/8 cursor-pointer"
                 >
                   <Camera className="w-3.5 h-3.5" />
@@ -2719,7 +2723,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddEntity('terrain')}
-                  title="Adicionar Terreno"
+                  title="Add Terrain"
                   className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/8 cursor-pointer"
                 >
                   <Mountain className="w-3.5 h-3.5" />
@@ -2787,7 +2791,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => setToolMode('scale')}
-                      title="Escalar (R)"
+                      title="Scaler (R)"
                       className={`p-1.5 rounded cursor-pointer ${
                         toolMode === 'scale'
                           ? 'bg-white text-[#070709]'
@@ -2800,7 +2804,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => setToolMode('terrain')}
-                        title="Esculpir Terreno"
+                        title="Sculpt Terrain"
                         className={`p-1.5 rounded cursor-pointer ${
                           toolMode === 'terrain'
                             ? 'bg-white text-[#070709]'
@@ -2822,7 +2826,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           },
                         }))
                       }
-                      title="Mostrar/Ocultar Grade"
+                      title="Show/Hide Grid"
                       className={`p-1.5 rounded cursor-pointer ${
                         activeScene.environment.gridVisible
                           ? 'bg-white/15 text-white'
@@ -2834,7 +2838,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowColliders((v) => !v)}
-                      title="Mostrar/Ocultar Gizmos de Colisor"
+                      title="Show/Hide Collider Gizmos"
                       className={`p-1.5 rounded cursor-pointer ${
                         showColliders
                           ? 'bg-white text-[#070709]'
@@ -2847,7 +2851,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                       type="button"
                       disabled={!selectedId}
                       onClick={() => setFocusTrigger((c) => c + 1)}
-                      title="Focar Selecionado (F)"
+                      title="Focus Selected (F)"
                       className="p-1.5 rounded text-zinc-400 hover:text-white disabled:opacity-35 cursor-pointer"
                     >
                       <Crosshair className="w-3.5 h-3.5" />
@@ -2859,8 +2863,8 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                   onClick={() => setIsFullscreenViewport((f) => !f)}
                   title={
                     isFullscreenViewport
-                      ? 'Restaurar painéis'
-                      : 'Expandir Viewport'
+                      ? 'Restore panels'
+                      : 'Expand Viewport'
                   }
                   className={`p-1.5 rounded cursor-pointer ${
                     isFullscreenViewport
@@ -2940,7 +2944,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                     <PixelTabBar
                       variant="compact"
                       items={[
-                        { id: 'code', label: 'Código (GD / C# / JS)', icon: Code2 },
+                        { id: 'code', label: 'Code (GD / C# / JS)', icon: Code2 },
                         {
                           id: 'blueprint',
                           label: 'Blueprints (UE5)',
@@ -2953,8 +2957,8 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                     />
                     <span className="text-[11px] font-mono-tabular text-zinc-500 hidden md:inline">
                       {scriptEditorMode === 'blueprint'
-                        ? 'Programação Visual por Nós (Unreal Engine 5 Style)'
-                        : 'Scripts GDScript 4 (.gd), C# (PixelBehaviour) & JavaScript'}
+                        ? 'Visual Node Scripting (Unreal Engine 5 Style)'
+                        : 'GDScript 4 (.gd), C# (PixelBehaviour) & JavaScript scripts'}
                     </span>
                   </div>
 
@@ -2982,7 +2986,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             type="button"
                             onClick={() => handleCreateScript('gdscript')}
                             className="flex-1 py-1.5 rounded bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 cursor-pointer"
-                            title="Novo script GDScript 4 (.gd)"
+                            title="New GDScript 4 script (.gd)"
                           >
                             + GD
                           </button>
@@ -2990,7 +2994,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             type="button"
                             onClick={() => handleCreateScript('csharp')}
                             className="flex-1 py-1.5 rounded bg-[#15151B] border border-white/15 text-xs text-white hover:border-white/35 cursor-pointer"
-                            title="Novo script C# (.cs)"
+                            title="New C# script (.cs)"
                           >
                             + C#
                           </button>
@@ -2998,7 +3002,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             type="button"
                             onClick={() => handleCreateScript('javascript')}
                             className="flex-1 py-1.5 rounded bg-[#15151B] border border-white/15 text-xs text-white hover:border-white/35 cursor-pointer"
-                            title="Novo script JavaScript (.js)"
+                            title="New JavaScript script (.js)"
                           >
                             + JS
                           </button>
@@ -3092,7 +3096,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                                 onClick={handleCompileScriptCheck}
                                 className="px-3 py-1 rounded bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 cursor-pointer"
                               >
-                                Compilar Script
+                                Compile Script
                               </button>
                               {project.scripts.length > 1 && (
                                 <button
@@ -3149,7 +3153,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           </div>
           </div>
 
-          {/* Wide Bottom Dock spanning across Left + Center for spacious Arquivos & Materiais */}
+          {/* Wide Bottom Dock spanning across Left + Center for spacious Files & Materials */}
           {!isFullscreenViewport &&
             (bottomDocked.active ||
               (draggingPanel && dockLayout[draggingPanel].side !== 'bottom')) && (
@@ -3158,7 +3162,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                   <div
                     role="separator"
                     aria-orientation="horizontal"
-                    title="Arraste para redimensionar a área inferior"
+                    title="Drag to resize the bottom area"
                     onPointerDown={(e) => {
                       e.preventDefault();
                       const startY = e.clientY;
@@ -3238,7 +3242,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                       </div>
                     </>
                   ) : (
-                    <span className="font-semibold">Soltar Painel na Área Inferior</span>
+                    <span className="font-semibold">Drop Panel in the Bottom Area</span>
                   )}
                 </div>
               </>
@@ -3308,7 +3312,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                 </>
               ) : (
                 <span className="rotate-90 whitespace-nowrap font-semibold">
-                  Soltar Direita
+                  Undock Right
                 </span>
               )}
             </div>
@@ -3353,9 +3357,9 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                   icon: Terminal,
                   badge: errorCount > 0 ? errorCount : undefined,
                 },
-                { id: 'materials', label: 'Materiais & Shaders', icon: Palette },
-                { id: 'hierarchy', label: 'Hierarquia', icon: Box },
-                { id: 'inspector', label: 'Inspetor', icon: Sliders },
+                { id: 'materials', label: 'Materials & Shaders', icon: Palette },
+                { id: 'hierarchy', label: 'Hierarchy', icon: Box },
+                { id: 'inspector', label: 'Inspector', icon: Sliders },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -3423,7 +3427,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           <div className="w-full max-w-md rounded-xl bg-[#0C0C10] border border-white/15 p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-base font-semibold text-white">
-                Atalhos da Pixel Studio Pictures
+                Pixel Engine Shortcuts
               </h2>
               <button
                 type="button"
@@ -3435,20 +3439,20 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
             </div>
             <div className="flex flex-col gap-2 text-xs text-zinc-300">
               <div className="flex justify-between py-1.5 border-b border-white/8">
-                <span>Mover / Girar / Escalar</span>
+                <span>Mover / Girar / Scaler</span>
                 <span className="font-mono-tabular text-white">W / E / R</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-white/8">
-                <span>Focar objeto selecionado</span>
+                <span>Focus selected object</span>
                 <span className="font-mono-tabular text-white">F</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-white/8">
-                <span>Salvar / Desfazer / Refazer</span>
+                <span>Save / Undo / Redo</span>
                 <span className="font-mono-tabular text-white">Ctrl+S / Z / Y</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span>Controles no Play Mode</span>
-                <span className="font-mono-tabular text-white">WASD + Espaço</span>
+                <span>Controls in Play Mode</span>
+                <span className="font-mono-tabular text-white">WASD + Space</span>
               </div>
             </div>
           </div>
@@ -3463,7 +3467,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
               <div className="flex items-center gap-2">
                 <Settings className="w-4 h-4 text-white" />
                 <h2 className="font-display text-sm font-semibold text-white">
-                  Configurações do Projeto — {project.name}
+                  Project Settings — {project.name}
                 </h2>
               </div>
               <button
@@ -3591,7 +3595,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
             );
             pushLog({
               level: 'info',
-              message: `Importação concluída: ${res.scenes.length} cena(s) (${totalSceneObjs} nós), ${res.models.length} modelo(s), ${res.textures.length} textura(s), ${res.scripts.length} script(s), ${res.projectFiles.length} arquivo(s) res://.`,
+              message: `Import complete: ${res.scenes.length} scene(s) (${totalSceneObjs} nodes), ${res.models.length} model(s), ${res.textures.length} texture(s), ${res.scripts.length} script(s), ${res.projectFiles.length} file(s) res://.`,
               source: 'Importer',
             });
           }}
@@ -3606,7 +3610,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
             onSaveProject(converted);
             pushLog({
               level: 'info',
-              message: `Projeto "${converted.name}" carregado (${(converted.projectFiles || []).length} arquivos res://).`,
+              message: `Project "${converted.name}" loaded (${(converted.projectFiles || []).length} files res://).`,
               source: 'BM',
             });
           }}

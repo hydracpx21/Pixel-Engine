@@ -35,7 +35,7 @@ export const MobileLandscapeGuard: React.FC<MobileLandscapeGuardProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Modo Paisagem Obrigatório"
+          aria-label="Landscape Mode Required"
           className="fixed inset-0 z-[100] bg-[#050508] text-white flex flex-col items-center justify-center p-6 text-center select-none"
         >
           <div className="flex items-center gap-2 mb-8 opacity-90">
@@ -51,12 +51,12 @@ export const MobileLandscapeGuard: React.FC<MobileLandscapeGuardProps> = ({
           </div>
 
           <h1 className="font-display text-lg font-semibold text-white mb-2 max-w-xs">
-            Gire o dispositivo para o modo paisagem
+            Rotate the device to landscape mode
           </h1>
           <p className="text-xs text-zinc-400 max-w-xs leading-relaxed mb-6">
-            A versão Mobile da Pixel Engine opera exclusivamente na horizontal
-            para exibir a viewport 2D/3D, Árvore de Cena, Inspetor e Depurador
-            sem cortes.
+            The Mobile version of Pixel Engine runs in landscape only
+            to display the 2D/3D viewport, Scene Tree, Inspector and Debugger
+            without clipping.
           </p>
 
           <button
@@ -66,7 +66,7 @@ export const MobileLandscapeGuard: React.FC<MobileLandscapeGuardProps> = ({
             className="h-10 px-5 rounded-[4px] bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <RotateCw className={`w-3.5 h-3.5 ${locking ? 'animate-spin' : ''}`} />
-            {locking ? 'Rotacionando...' : 'Ativar Modo Paisagem'}
+            {locking ? 'Rotacionando...' : 'Enable Landscape Mode'}
           </button>
         </div>
       )}

@@ -116,7 +116,7 @@ export function parseGodotPluginCfg(cfgText: string): ParsedGodotPluginCfg {
   }
 
   return {
-    name: map.name || 'Plugin Sem Nome',
+    name: map.name || 'Unnamed Plugin',
     description: map.description || '',
     author: map.author || 'Desenvolvedor',
     version: map.version || '1.0',
@@ -153,7 +153,7 @@ export function createGodotEditorPluginTemplate(opts: {
 // Executado nativamente pela Pixel Engine ao ativar em res://addons/
 
 function _enter_tree() {
-  print("Plugin ${opts.name} inicializado no editor.");
+  print("Plugin ${opts.name} initialized in the editor.");
   add_tool_menu_item("${opts.name}: Gerar Pilar 3D", _on_spawn_prop);
   add_custom_type("Prop_${sanitizePluginSlug(opts.name)}", "MeshInstance3D");
 }
@@ -167,7 +167,7 @@ function _on_spawn_prop() {
     scale: { x: 0.9, y: 3.0, z: 0.9 },
     color: "#d4d4d8"
   });
-  print("Objeto criado pelo plugin: " + id);
+  print("Object created by plugin: " + id);
 }
 
 function _exit_tree() {
@@ -180,17 +180,17 @@ function _exit_tree() {
   return `@tool
 extends EditorPlugin
 
-const MENU_ACTION = "${opts.name}: Criar Bloco na Cena"
+const MENU_ACTION = "${opts.name}: Create Bloco na Scene"
 
 func _enter_tree():
-\tprint("Plugin ${opts.name} ativo.")
+\tprint("Plugin ${opts.name} active.")
 \tadd_tool_menu_item(MENU_ACTION, Callable(self, "_on_create_block"))
 \tadd_custom_type("${sanitizePluginSlug(opts.name)}_Node", "Node3D")
 
 func _on_create_block():
 \tvar ei = get_editor_interface()
 \tvar obj_id = ei.spawn_object({ name: "${opts.name}_Mesh", geometry: "box", position: { x: 0, y: 1, z: 0 } })
-\tprint("Bloco criado via EditorPlugin: " + str(obj_id))
+\tprint("Block created via EditorPlugin: " + str(obj_id))
 
 func _exit_tree():
 \tremove_tool_menu_item(MENU_ACTION)
@@ -215,9 +215,9 @@ export function createPluginAsset(opts: {
   const slug = sanitizePluginSlug(opts.slug || opts.name);
   const scriptPath =
     opts.scriptPath || (language === 'javascript' ? 'plugin.js' : 'plugin.gd');
-  const name = opts.name.trim() || 'Novo Plugin';
-  const description = opts.description?.trim() || 'Plugin EditorPlugin da Pixel Engine.';
-  const author = opts.author?.trim() || 'Estúdio';
+  const name = opts.name.trim() || 'New Plugin';
+  const description = opts.description?.trim() || 'Pixel Engine EditorPlugin plugin.';
+  const author = opts.author?.trim() || 'Studio';
   const version = opts.version?.trim() || '1.0.0';
 
   const cfgSource =
@@ -278,7 +278,7 @@ export async function importGodotPluginsFromZip(
     const scriptEntry = allEntries.find((p) => /\.(gd|js|mjs)$/i.test(p));
     if (!scriptEntry) {
       throw new Error(
-        'Nenhum arquivo plugin.cfg ou script EditorPlugin (.gd / .js) encontrado no ZIP.'
+        'No plugin.cfg file or EditorPlugin script (.gd / .js) found in the ZIP.'
       );
     }
     const content = await zip.files[scriptEntry].async('string');
@@ -469,7 +469,7 @@ export async function importGodotPluginsFromFiles(
 
   if (imported.length === 0) {
     throw new Error(
-      'Selecione um arquivo .zip de addon, uma pasta com plugin.cfg, ou um script .gd/.js.'
+      'Select an addon .zip file, a folder with plugin.cfg, or a .gd/.js script.'
     );
   }
 
@@ -685,7 +685,7 @@ export function runEnabledPlugins(
               } catch (err) {
                 bridge.log(
                   'error',
-                  `Erro ao executar ferramenta "${label}" de ${plugin.name}: ${
+                  `Error running tool "${label}" from ${plugin.name}: ${
                     err instanceof Error ? err.message : String(err)
                   }`,
                   'Plugins'
@@ -769,7 +769,7 @@ export function runEnabledPlugins(
     } catch (err) {
       bridge.log(
         'error',
-        `Falha ao carregar plugin "${plugin.name}" (${plugin.scriptPath}): ${
+        `Failed to load plugin "${plugin.name}" (${plugin.scriptPath}): ${
           err instanceof Error ? err.message : String(err)
         }`,
         'Plugins'

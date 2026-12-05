@@ -70,7 +70,7 @@ export function detectWebGL2Hardware(
     rendererName,
     vendorName,
     webgpuSupported: typeof getNavigatorGpu() !== 'undefined',
-    webgpuBackendLabel: 'Verificando WebGPU...',
+    webgpuBackendLabel: 'Checking WebGPU...',
     maxTextureSize,
     maxSamples,
     hdrFloatSupport,
@@ -102,7 +102,7 @@ export async function probeWebGpuAdapter(
     const desc =
       info?.description ||
       [info?.vendor, info?.architecture].filter(Boolean).join(' ') ||
-      'WebGPU Adapter Ativo';
+      'WebGPU Adapter Active';
     return {
       ...baseInfo,
       webgpuSupported: true,

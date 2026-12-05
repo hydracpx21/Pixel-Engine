@@ -504,11 +504,12 @@ export interface NativeExportPreset {
 export interface ProjectSettings {
   companyName: string;
   version: string;
+  gameIcon?: string; // data URL used as the icon/logo of exported games
   localPath: string;
   autoSave: boolean;
   defaultScriptLanguage: ScriptLanguage;
   renderMethod: RenderMethod;
-  targetResolution: 'Livre' | '1080p' | '720p' | '1440p';
+  targetResolution: 'Free' | '1080p' | '720p' | '1440p';
   targetFps: 30 | 60 | 120;
   antialias: boolean;
   pixelRatio: 1 | 1.5 | 2;

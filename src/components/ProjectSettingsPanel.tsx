@@ -10,6 +10,7 @@ import {
   Gauge,
   Globe,
   HardDrive,
+  ImageIcon,
   Monitor,
   Package,
   Plus,
@@ -69,14 +70,44 @@ interface ProjectSettingsPanelProps {
 }
 
 const INPUT_LABELS: { key: keyof ProjectInputBindings; label: string }[] = [
-  { key: 'moveForward', label: 'Avançar (Eixo Vertical +)' },
-  { key: 'moveBackward', label: 'Recuar (Eixo Vertical -)' },
-  { key: 'moveLeft', label: 'Esquerda (Eixo Horizontal -)' },
-  { key: 'moveRight', label: 'Direita (Eixo Horizontal +)' },
-  { key: 'jump', label: 'Pular (Jump)' },
-  { key: 'sprint', label: 'Correr (Sprint)' },
-  { key: 'interact', label: 'Interagir (Interact)' },
+  { key: 'moveForward', label: 'Forward (Vertical Axis +)' },
+  { key: 'moveBackward', label: 'Backward (Vertical Axis -)' },
+  { key: 'moveLeft', label: 'Left (Horizontal Axis -)' },
+  { key: 'moveRight', label: 'Right (Horizontal Axis +)' },
+  { key: 'jump', label: 'Jump' },
+  { key: 'sprint', label: 'Sprint' },
+  { key: 'interact', label: 'Interact' },
 ];
+
+function readGameIcon(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const raw = String(reader.result || '');
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file.'));
+      img.onload = () => {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(raw);
+          return;
+        }
+        const scale = Math.min(size / img.width, size / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
   project,
@@ -97,6 +128,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
   const [diskFeedback, setDiskFeedback] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const folderFallbackRef = useRef<HTMLInputElement>(null);
+  const gameIconInputRef = useRef<HTMLInputElement>(null);
 
   // Godot 4 Plugins state
   const pluginFileInputRef = useRef<HTMLInputElement>(null);
@@ -104,13 +136,13 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
   const [creatingPlugin, setCreatingPlugin] = useState(false);
   const [newPluginName, setNewPluginName] = useState('');
   const [newPluginSlug, setNewPluginSlug] = useState('');
-  const [newPluginAuthor, setNewPluginAuthor] = useState('Estúdio');
+  const [newPluginAuthor, setNewPluginAuthor] = useState('Studio');
   const [newPluginVersion, setNewPluginVersion] = useState('1.0.0');
   const [newPluginLang, setNewPluginLang] =
     useState<EnginePluginLanguage>('gdscript');
   const [newPluginScript, setNewPluginScript] = useState('plugin.gd');
   const [newPluginDesc, setNewPluginDesc] = useState(
-    'Extensão de editor e ferramentas personalizadas (EditorPlugin).'
+    'Editor extension and custom tools (EditorPlugin).'
   );
   const [newPluginAutoEnable, setNewPluginAutoEnable] = useState(true);
 
@@ -145,7 +177,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
     if (res) {
       patchSettings({ localPath: res.path });
       setDiskFeedback(
-        `Pasta local vinculada: "${res.path}" (gravação direta habilitada).`
+        `Linked local folder: "${res.path}" (direct write enabled).`
       );
       return;
     }
@@ -161,8 +193,22 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
     const { folderName } = await readProjectFromFolderFiles(files);
     patchSettings({ localPath: folderName });
     setDiskFeedback(
-      `Local definido para "${folderName}". Use Salvar no Local ou .pixelproj.json para gravar os arquivos.`
+      `Location set to "${folderName}". Use Save to Location or .pixelproj.json to write the files.`
     );
+    e.target.value = '';
+  };
+
+  const handleGameIconChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readGameIcon(file);
+      patchSettings({ gameIcon: dataUrl });
+    } catch {
+      // Invalid image; keep the previous icon.
+    }
     e.target.value = '';
   };
 
@@ -174,15 +220,15 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
     );
     if (res.ok && res.target === 'fs_api') {
       setDiskFeedback(
-        `Projeto salvo na pasta "${settings.localPath}" (${res.fileName}).`
+        `Project saved na pasta "${settings.localPath}" (${res.fileName}).`
       );
     } else if (res.ok && res.target === 'opfs') {
       setDiskFeedback(
-        `Projeto sincronizado no armazenamento local seguro (${settings.localPath}/${res.fileName}).`
+        `Project synced to secure local storage (${settings.localPath}/${res.fileName}).`
       );
     } else {
       downloadProjectJson(project);
-      setDiskFeedback('Arquivo .pixelproj.json baixado.');
+      setDiskFeedback('Downloaded .pixelproj.json file.');
     }
   };
 
@@ -223,12 +269,12 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
         }
       }
       updatePluginsList(merged);
-      const msg = `${imported.length} plugin(s) instalado(s) em res://addons/.`;
+      const msg = `${imported.length} plugin(s) installed in res://addons/.`;
       setDiskFeedback(msg);
       onPluginLog?.('info', msg);
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'Falha ao importar plugin.';
+        err instanceof Error ? err.message : 'Failed to import plugin.';
       setDiskFeedback(msg);
       onPluginLog?.('error', msg);
     }
@@ -236,7 +282,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
   const handleCreateNewPlugin = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = newPluginName.trim() || 'Meu Plugin';
+    const cleanName = newPluginName.trim() || 'My Plugin';
     const cleanSlug = sanitizePluginSlug(newPluginSlug || cleanName);
     const created = createPluginAsset({
       name: cleanName,
@@ -259,7 +305,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
     setEditPluginTab('script');
     setEditScriptDraft(created.scriptCode);
     setEditCfgDraft(created.cfgSource);
-    const msg = `Plugin "${created.name}" criado em res://addons/${created.slug}/plugin.cfg.`;
+    const msg = `Plugin "${created.name}" created at res://addons/${created.slug}/plugin.cfg.`;
     setDiskFeedback(msg);
     onPluginLog?.('info', msg);
   };
@@ -323,7 +369,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
         : p
     );
     updatePluginsList(next);
-    const msg = `Código e plugin.cfg de "${parsedCfg.name || target.name}" salvos.`;
+    const msg = `Code and plugin.cfg for "${parsedCfg.name || target.name}" saved.`;
     setDiskFeedback(msg);
     onPluginLog?.('info', msg);
   };
@@ -331,7 +377,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
   const handleDeletePlugin = (plugin: EnginePluginAsset) => {
     updatePluginsList(plugins.filter((p) => p.id !== plugin.id));
     if (editingPluginId === plugin.id) setEditingPluginId(null);
-    onPluginLog?.('info', `Plugin "${plugin.name}" removido do projeto.`);
+    onPluginLog?.('info', `Plugin "${plugin.name}" removed from the project.`);
   };
 
   return (
@@ -370,18 +416,18 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
       <aside className="w-full md:w-52 shrink-0 bg-[#070709] border-b md:border-b-0 md:border-r border-white/10 p-2 md:p-3 flex md:flex-col justify-between gap-2 overflow-x-auto">
         <div className="flex md:flex-col gap-1 items-center md:items-stretch">
           <div className="hidden md:block px-2.5 py-2 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider truncate">
-            Projeto: {project.name}
+            Project: {project.name}
           </div>
           {(
             [
-              { id: 'general', label: 'Geral & Local', icon: HardDrive },
-              { id: 'graphics', label: 'Gráficos & Render', icon: Monitor },
-              { id: 'physics', label: 'Física & Tempo', icon: Gauge },
-              { id: 'input', label: 'Controles (Input)', icon: Gamepad2 },
+              { id: 'general', label: 'General & Local', icon: HardDrive },
+              { id: 'graphics', label: 'Graphics & Render', icon: Monitor },
+              { id: 'physics', label: 'Physics & Time', icon: Gauge },
+              { id: 'input', label: 'Controls (Input)', icon: Gamepad2 },
               { id: 'plugins', label: `Plugins (${plugins.length})`, icon: Puzzle },
               ...(hideExport
                 ? []
-                : [{ id: 'build', label: 'Build & Exportação', icon: FileCode2 } as const]),
+                : [{ id: 'build', label: 'Build & Export', icon: FileCode2 } as const]),
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -414,7 +460,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
           className="hidden md:flex w-full h-8 px-3 rounded-lg bg-[#121216] border border-white/10 text-zinc-300 hover:text-white hover:border-white/30 items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          Restaurar Padrões
+          Restore Defaults
         </button>
       </aside>
 
@@ -431,7 +477,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               onClick={() => setDiskFeedback(null)}
               className="text-zinc-400 hover:text-white cursor-pointer"
             >
-              Fechar
+              Close
             </button>
           </div>
         )}
@@ -440,12 +486,12 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
           <div className="flex flex-col gap-4 max-w-2xl">
             <div className="flex items-center gap-2 text-sm font-display font-semibold text-white">
               <Sliders className="w-4 h-4" />
-              Identidade e Local do Projeto
+              Project Identity and Location
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-zinc-400 mb-1">Nome do Jogo</label>
+                <label className="block text-zinc-400 mb-1">Game Name</label>
                 <input
                   type="text"
                   value={project.name}
@@ -461,7 +507,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-zinc-400 mb-1">Versão</label>
+                <label className="block text-zinc-400 mb-1">Version</label>
                 <input
                   type="text"
                   value={settings.version}
@@ -471,10 +517,55 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               </div>
             </div>
 
+            <div>
+              <label className="block text-zinc-400 mb-1">Game Icon / Logo</label>
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-xl bg-[#060608] border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+                  {settings.gameIcon ? (
+                    <img
+                      src={settings.gameIcon}
+                      alt="Game icon"
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <ImageIcon className="w-6 h-6 text-zinc-600" />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => gameIconInputRef.current?.click()}
+                  className="h-9 px-3.5 rounded-lg bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Upload Icon
+                </button>
+                {settings.gameIcon && (
+                  <button
+                    type="button"
+                    onClick={() => patchSettings({ gameIcon: undefined })}
+                    className="h-9 px-3 rounded-lg bg-[#14141A] border border-white/15 text-zinc-200 hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remove
+                  </button>
+                )}
+                <input
+                  ref={gameIconInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden"
+                  onChange={handleGameIconChange}
+                />
+              </div>
+              <p className="text-[11px] text-zinc-500 mt-1.5">
+                App icon used by exported games. PNG, JPG, WebP or SVG; 512×512 recommended.
+              </p>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-zinc-400 mb-1">
-                  Estúdio / Autor
+                  Studio / Author
                 </label>
                 <input
                   type="text"
@@ -488,7 +579,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
               <div>
                 <label className="block text-zinc-400 mb-1">
-                  Linguagem Padrão de Scripts
+                  Default Script Language
                 </label>
                 <PixelSelect
                   value={settings.defaultScriptLanguage}
@@ -508,14 +599,14 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
             <div>
               <label className="block text-zinc-400 mb-1">
-                Local de Salvamento (Pasta do Projeto)
+                Save Location (Project Folder)
               </label>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={settings.localPath}
                   onChange={(e) => patchSettings({ localPath: e.target.value })}
-                  placeholder="Ex: C:/MeusJogos/Projeto3D"
+                  placeholder="e.g. C:/MyGames/Project3D"
                   className="flex-1 h-9 px-3 rounded-lg bg-[#060608] border border-white/15 text-white font-mono-tabular focus:outline-none focus:border-white"
                 />
                 <button
@@ -524,7 +615,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   className="h-9 px-3.5 rounded-lg bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <FolderOpen className="w-3.5 h-3.5" />
-                  Selecionar Local
+                  Select Location
                 </button>
                 <button
                   type="button"
@@ -532,7 +623,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   className="h-9 px-3 rounded-lg bg-[#14141A] border border-white/15 text-zinc-200 hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  Salvar Agora
+                  Save Now
                 </button>
               </div>
             </div>
@@ -540,10 +631,10 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
             <label className="flex items-center justify-between p-3.5 rounded-lg bg-[#0C0C10] border border-white/10 cursor-pointer">
               <div>
                 <div className="font-medium text-white">
-                  Auto-Save Automático
+                  Automatic Auto-Save
                 </div>
                 <div className="text-[11px] text-zinc-400">
-                  Persiste alterações da cena e scripts automaticamente no local configurado.
+                  Automatically persists scene changes and scripts to the configured location.
                 </div>
               </div>
               <input
@@ -560,12 +651,12 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
           <div className="flex flex-col gap-4 max-w-2xl">
             <div className="flex items-center gap-2 text-sm font-display font-semibold text-white">
               <Monitor className="w-4 h-4" />
-              Pipeline Gráfico & Renderizador GPU
+              Graphics Pipeline & GPU Renderer
             </div>
 
             <div>
               <label className="block text-zinc-400 mb-1.5">
-                Método de Renderização (Arquitetura PBR/HDR)
+                Rendering Method (PBR/HDR Architecture)
               </label>
               <div className="grid grid-cols-3 gap-2.5">
                 {(
@@ -573,17 +664,17 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                     {
                       id: 'forward_plus',
                       title: 'Forward+ HDR',
-                      desc: 'Clustered Lights, GTAO (SSAO), Bloom HDR e IBL.',
+                      desc: 'Clustered Lights, GTAO (SSAO), Bloom HDR and IBL.',
                     },
                     {
                       id: 'mobile',
                       title: 'Mobile PBR',
-                      desc: 'HDR leve com Bloom e até 16 luzes dinâmicas.',
+                      desc: 'Lightweight HDR with Bloom and up to 16 dynamic lights.',
                     },
                     {
                       id: 'compatibility',
                       title: 'Compatibility GL2',
-                      desc: 'Renderização direta WebGL2 de baixa latência.',
+                      desc: 'Direct low-latency WebGL2 rendering.',
                     },
                   ] as const
                 ).map((rm) => {
@@ -616,7 +707,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-zinc-400 mb-1">
-                  Resolução Alvo (Game View)
+                  Target Resolution (Game View)
                 </label>
                 <PixelSelect
                   value={settings.targetResolution}
@@ -629,7 +720,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                     { value: '1080p', label: '1920 × 1080 (Full HD)' },
                     { value: '720p', label: '1280 × 720 (HD)' },
                     { value: '1440p', label: '2560 × 1440 (QHD)' },
-                    { value: 'Livre', label: 'Livre (Viewport Responsivo)' },
+                    { value: 'Free', label: 'Free (Responsive Viewport)' },
                   ]}
                   className="w-full h-9 px-3 rounded-lg"
                 />
@@ -637,7 +728,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
               <div>
                 <label className="block text-zinc-400 mb-1">
-                  Meta de Quadros (FPS)
+                  Frame Rate Target (FPS)
                 </label>
                 <PixelSelect
                   value={String(settings.targetFps)}
@@ -648,7 +739,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   }
                   options={[
                     { value: '30', label: '30 FPS (Economia)' },
-                    { value: '60', label: '60 FPS (Padrão)' },
+                    { value: '60', label: '60 FPS (Default)' },
                     { value: '120', label: '120 FPS (Alta Taxa)' },
                   ]}
                   className="w-full h-9 px-3 rounded-lg font-mono-tabular"
@@ -659,7 +750,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <label className="block text-zinc-400 mb-1">
-                  Resolução de Sombras
+                  Shadow Resolution
                 </label>
                 <PixelSelect
                   value={String(settings.shadowMapSize)}
@@ -670,7 +761,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   }
                   options={[
                     { value: '512', label: '512 × 512 (Baixa)' },
-                    { value: '1024', label: '1024 × 1024 (Média)' },
+                    { value: '1024', label: '1024 × 1024 (Medium)' },
                     { value: '2048', label: '2048 × 2048 (Alta)' },
                   ]}
                   className="w-full h-9 px-3 rounded-lg font-mono-tabular"
@@ -679,7 +770,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
               <div>
                 <label className="block text-zinc-400 mb-1">
-                  Escala de Pixel (DPR)
+                  Pixel Scale (DPR)
                 </label>
                 <PixelSelect
                   value={String(settings.pixelRatio)}
@@ -690,7 +781,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   }
                   options={[
                     { value: '1', label: '1.0× (Performance)' },
-                    { value: '1.5', label: '1.5× (Equilibrado)' },
+                    { value: '1.5', label: '1.5× (Balanced)' },
                     { value: '2', label: '2.0× (Retina / Ultra)' },
                   ]}
                   className="w-full h-9 px-3 rounded-lg font-mono-tabular"
@@ -733,7 +824,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                 {settings.ssaoEnabled && (
                   <div>
                     <div className="flex justify-between text-[11px] text-zinc-400 mb-0.5">
-                      <span>Intensidade AO</span>
+                      <span>AO Intensity</span>
                       <span className="font-mono-tabular">
                         {settings.ssaoIntensity.toFixed(2)}
                       </span>
@@ -768,7 +859,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                 {settings.bloomEnabled && (
                   <div>
                     <div className="flex justify-between text-[11px] text-zinc-400 mb-0.5">
-                      <span>Força do Bloom</span>
+                      <span>Bloom Strength</span>
                       <span className="font-mono-tabular">
                         {settings.bloomIntensity.toFixed(2)}
                       </span>
@@ -793,7 +884,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               <div>
                 <div className="font-medium text-white">Antialiasing (MSAA)</div>
                 <div className="text-[11px] text-zinc-400">
-                  Suaviza bordas serrilhadas no render target HDR Forward+ e nos alvos nativos.
+                  Smooths jagged edges in the HDR Forward+ render target and native targets.
                 </div>
               </div>
               <input
@@ -811,13 +902,13 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-display font-semibold text-white">
                 <Globe className="w-4 h-4" />
-                Gravidade e Simulação Física
+                Gravity and Physics Simulation
               </div>
               <div className="flex items-center gap-1.5">
                 {[
                   { label: 'Arcade (-19.6)', y: -19.6 },
-                  { label: 'Terra (-9.81)', y: -9.81 },
-                  { label: 'Lua (-3.2)', y: -3.2 },
+                  { label: 'Earth (-9.81)', y: -9.81 },
+                  { label: 'Moon (-3.2)', y: -3.2 },
                   { label: 'Zero-G (0)', y: 0 },
                 ].map((preset) => (
                   <button
@@ -838,7 +929,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
             <div>
               <label className="block text-zinc-400 mb-1.5">
-                Vetor de Gravidade Global (m/s²)
+                Global Gravity Vector (m/s²)
               </label>
               <div className="grid grid-cols-3 gap-3">
                 {(['x', 'y', 'z'] as const).map((axis) => (
@@ -871,7 +962,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <div className="flex justify-between text-zinc-400 mb-1">
-                  <span>Escala de Tempo (TimeScale)</span>
+                  <span>Time Scale (TimeScale)</span>
                   <span className="font-mono-tabular text-white">
                     {settings.timeScale.toFixed(2)}×
                   </span>
@@ -891,7 +982,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
               <div>
                 <label className="block text-zinc-400 mb-1">
-                  Substeps de Colisão
+                  Collision Substeps
                 </label>
                 <PixelSelect
                   value={String(settings.physicsSubsteps)}
@@ -899,9 +990,9 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                     patchSettings({ physicsSubsteps: Number(val) })
                   }
                   options={[
-                    { value: '1', label: '1× (Padrão)' },
+                    { value: '1', label: '1× (Default)' },
                     { value: '2', label: '2× (Preciso)' },
-                    { value: '4', label: '4× (Alta Precisão)' },
+                    { value: '4', label: '4× (High Precision)' },
                   ]}
                   className="w-full h-9 px-3 rounded-lg font-mono-tabular"
                 />
@@ -932,10 +1023,10 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-display font-semibold text-white">
                 <Gamepad2 className="w-4 h-4" />
-                Mapeamento de Controles (Input Manager)
+                Controls Mapping (Input Manager)
               </div>
               <span className="text-[11px] text-zinc-400">
-                Clique em uma tecla e pressione a nova tecla desejada
+                Click a key and press the new desired key
               </span>
             </div>
 
@@ -963,7 +1054,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                       }`}
                     >
                       {isListening
-                        ? 'Pressione tecla...'
+                        ? 'Press key...'
                         : settings.input[item.key]}
                     </button>
                   </div>
@@ -979,10 +1070,10 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               <div>
                 <div className="flex items-center gap-2 text-sm font-display font-semibold text-white">
                   <Puzzle className="w-4 h-4" />
-                  Plugins Instalados (Addons)
+                  Installed Plugins (Addons)
                 </div>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
-                  Diretório virtual <span className="font-mono-tabular text-zinc-300">res://addons/</span> · Compatível com <span className="font-mono-tabular text-zinc-300">plugin.cfg</span> e <span className="font-mono-tabular text-zinc-300">EditorPlugin</span> (.gd / .js).
+                  Virtual directory <span className="font-mono-tabular text-zinc-300">res://addons/</span> · Compatible with <span className="font-mono-tabular text-zinc-300">plugin.cfg</span> and <span className="font-mono-tabular text-zinc-300">EditorPlugin</span> (.gd / .js).
                 </p>
               </div>
 
@@ -993,7 +1084,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   className="h-8 px-3 rounded-lg bg-[#141419] border border-white/15 text-zinc-200 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  Importar (.zip / .cfg / .gd)
+                  Import (.zip / .cfg / .gd)
                 </button>
                 <button
                   type="button"
@@ -1001,7 +1092,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   className="h-8 px-3 rounded-lg bg-[#141419] border border-white/15 text-zinc-200 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <FolderInput className="w-3.5 h-3.5" />
-                  Pasta addons/
+                  addons/ folder
                 </button>
                 <button
                   type="button"
@@ -1009,7 +1100,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   className="h-8 px-3.5 rounded-lg bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Criar Novo Plugin
+                  Create New Plugin
                 </button>
               </div>
             </div>
@@ -1021,21 +1112,21 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-display font-semibold text-white text-xs">
-                    Criar Novo Plugin (Estrutura EditorPlugin)
+                    Create New Plugin (EditorPlugin Structure)
                   </span>
                   <button
                     type="button"
                     onClick={() => setCreatingPlugin(false)}
                     className="text-zinc-400 hover:text-white cursor-pointer"
                   >
-                    Cancelar
+                    Cancel
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-zinc-400 mb-1">
-                      Nome do Plugin
+                      Plugin Name
                     </label>
                     <input
                       type="text"
@@ -1047,14 +1138,14 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                           // keep live preview via placeholder
                         }
                       }}
-                      placeholder="Ex: Gerador de Estradas"
+                      placeholder="e.g. Road Generator"
                       className="w-full h-8 px-2.5 rounded-md bg-[#060608] border border-white/15 text-white focus:outline-none focus:border-white"
                     />
                   </div>
 
                   <div>
                     <label className="block text-zinc-400 mb-1">
-                      Subpasta (res://addons/...)
+                      Subfolder (res://addons/...)
                     </label>
                     <input
                       type="text"
@@ -1077,7 +1168,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-zinc-400 mb-1">Versão</label>
+                      <label className="block text-zinc-400 mb-1">Version</label>
                       <input
                         type="text"
                         value={newPluginVersion}
@@ -1107,7 +1198,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
                   <div>
                     <label className="block text-zinc-400 mb-1">
-                      Nome do Script (EditorPlugin)
+                      Script Name (EditorPlugin)
                     </label>
                     <input
                       type="text"
@@ -1118,7 +1209,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-zinc-400 mb-1">Descrição</label>
+                    <label className="block text-zinc-400 mb-1">Description</label>
                     <input
                       type="text"
                       value={newPluginDesc}
@@ -1136,14 +1227,14 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                       onChange={(e) => setNewPluginAutoEnable(e.target.checked)}
                       className="accent-white w-4 h-4"
                     />
-                    Ativar plugin imediatamente após criar
+                    Enable plugin immediately after creating
                   </label>
                   <button
                     type="submit"
                     className="h-8 px-4 rounded-lg bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    Criar & Instalar
+                    Create & Install
                   </button>
                 </div>
               </form>
@@ -1153,20 +1244,20 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               <div className="p-6 rounded-xl bg-[#0C0C10] border border-dashed border-white/15 text-center flex flex-col items-center gap-2">
                 <Puzzle className="w-6 h-6 text-zinc-500" />
                 <div className="text-zinc-200 font-medium">
-                  Nenhum plugin instalado em res://addons/
+                  No plugin installed in res://addons/
                 </div>
                 <div className="text-[11px] text-zinc-400 max-w-md">
-                  Importe um pacote .zip de addon (contendo plugin.cfg e script EditorPlugin), selecione uma pasta addons/ ou crie um novo plugin diretamente aqui.
+                  Import an addon .zip package (containing plugin.cfg and an EditorPlugin script), select an addons/ folder, or create a new plugin directly here.
                 </div>
               </div>
             ) : (
               <div className="rounded-xl border border-white/12 bg-[#0C0C10] overflow-hidden">
                 <div className="grid grid-cols-[1fr_72px_90px_76px_112px] gap-2 px-3.5 py-2 bg-[#070709] border-b border-white/10 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                  <span>Plugin / Caminho</span>
-                  <span>Versão</span>
+                  <span>Plugin / Path</span>
+                  <span>Version</span>
                   <span>Autor</span>
                   <span>Status</span>
-                  <span className="text-right">Ações</span>
+                  <span className="text-right">Actions</span>
                 </div>
                 <div className="divide-y divide-white/8">
                   {plugins.map((plg) => (
@@ -1184,7 +1275,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                           </span>
                         </div>
                         <div className="text-[11px] text-zinc-400 truncate">
-                          {plg.description || 'Sem descrição'}
+                          {plg.description || 'No description'}
                         </div>
                         <div className="text-[10px] text-zinc-500 font-mono-tabular truncate">
                           res://addons/{plg.slug}/plugin.cfg · {plg.scriptPath}
@@ -1207,14 +1298,14 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                               : 'bg-[#060608] text-zinc-400 border-white/15 hover:text-white'
                           }`}
                         >
-                          {plg.enabled ? 'Ativo' : 'Inativo'}
+                          {plg.enabled ? 'Active' : 'Inactive'}
                         </button>
                       </div>
 
                       <div className="flex items-center justify-end gap-1">
                         <button
                           type="button"
-                          title="Editar script e plugin.cfg"
+                          title="Edit script and plugin.cfg"
                           onClick={() => handleStartEditPlugin(plg)}
                           className={`w-7 h-7 rounded-md border flex items-center justify-center cursor-pointer ${
                             editingPluginId === plg.id
@@ -1226,7 +1317,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                         </button>
                         <button
                           type="button"
-                          title="Exportar como ZIP de Plugin"
+                          title="Export as Plugin ZIP"
                           onClick={() => void downloadPluginAsGodotZip(plg)}
                           className="w-7 h-7 rounded-md bg-[#121216] border border-white/12 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer"
                         >
@@ -1234,7 +1325,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                         </button>
                         <button
                           type="button"
-                          title="Remover plugin"
+                          title="Remove plugin"
                           onClick={() => handleDeletePlugin(plg)}
                           className="w-7 h-7 rounded-md bg-[#121216] border border-white/12 text-zinc-400 hover:text-red-400 flex items-center justify-center cursor-pointer"
                         >
@@ -1290,7 +1381,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                           onClick={() => setEditingPluginId(null)}
                           className="h-7 px-2.5 rounded-md border border-white/12 text-zinc-300 hover:text-white cursor-pointer"
                         >
-                          Fechar Editor
+                          Close Editor
                         </button>
                         <button
                           type="button"
@@ -1298,7 +1389,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                           className="h-7 px-3 rounded-md bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Save className="w-3 h-3" />
-                          Salvar & Recarregar
+                          Save & Reload
                         </button>
                       </div>
                     </div>
@@ -1328,20 +1419,20 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
           <div className="flex flex-col gap-4 max-w-2xl">
             <div className="flex items-center gap-2 text-sm font-display font-semibold text-white">
               <Package className="w-4 h-4" />
-              Exportação Nativa (Android, iOS, Windows, Linux, macOS)
+              Native Export (Android, iOS, Windows, Linux, macOS)
             </div>
 
             <div className="p-3.5 rounded-lg bg-[#0C0C10] border border-white/10 text-xs text-zinc-300 leading-relaxed">
-              Empacote projetos completos com scripts C# transpilados, cenas, esqueletos, modelos 3D e chunks de mundo exclusivamente para plataformas nativas (Android, iOS, Windows, Linux e macOS) com Vulkan, Metal e Direct3D 12.
+              Package complete projects with transpiled C# scripts, scenes, skeletons, 3D models and world chunks exclusively for native platforms (Android, iOS, Windows, Linux and macOS) with Vulkan, Metal and Direct3D 12.
             </div>
 
             <label className="flex items-center justify-between p-3.5 rounded-lg bg-[#0C0C10] border border-white/10 cursor-pointer">
               <div>
                 <div className="font-medium text-white">
-                  Exibir HUD de Informações no Build Nativo
+                  Show Info HUD in Native Build
                 </div>
                 <div className="text-[11px] text-zinc-400">
-                  Inclui overlay opcional de nome do jogo, versão e controles no executável.
+                  Includes an optional overlay with game name, version and controls in the executable.
                 </div>
               </div>
               <input
@@ -1357,10 +1448,10 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
             <label className="flex items-center justify-between p-3.5 rounded-lg bg-[#0C0C10] border border-white/10 cursor-pointer">
               <div>
                 <div className="font-medium text-white">
-                  Iniciar em Tela Cheia Nativa
+                  Start in Native Fullscreen
                 </div>
                 <div className="text-[11px] text-zinc-400">
-                  Configura modo fullscreen exclusivo para desktop e imersivo para mobile.
+                  Sets exclusive fullscreen mode for desktop and immersive mode for mobile.
                 </div>
               </div>
               <input
@@ -1380,7 +1471,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                 className="h-9 px-4 rounded-lg bg-[#141419] border border-white/15 text-zinc-200 hover:text-white inline-flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                Baixar .pixelproj.json
+                Download .pixelproj.json
               </button>
               <button
                 type="button"
@@ -1388,7 +1479,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                 className="h-9 px-5 rounded-lg bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center gap-2 cursor-pointer"
               >
                 <Package className="w-3.5 h-3.5" />
-                Configurar & Exportar Nativo
+                Configure & Export Native
               </button>
             </div>
           </div>

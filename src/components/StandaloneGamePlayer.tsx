@@ -13,7 +13,7 @@ const noop = () => {};
 
 /**
  * Full-screen standalone PlayCanvas game runtime launched directly from the
- * Project Manager "Executar" button — runs the real developed game (physics,
+ * Project Manager "Run" button — runs the real developed game (physics,
  * scripts, blueprints, animations, lighting, cameras & imported assets)
  * without opening the editor UI.
  */
@@ -58,7 +58,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
     return (
       <div className="px-stage-enter h-[100dvh] w-full bg-[#050507] text-white flex flex-col items-center justify-center gap-4 p-6">
         <div className="font-display text-lg font-semibold">
-          Nenhuma cena disponível neste projeto
+          No scene available in this project
         </div>
         <button
           type="button"
@@ -66,7 +66,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
           className="h-9 px-4 rounded-[3px] bg-white text-[#070709] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-zinc-200 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Voltar aos Projetos
+          Back to Projects
         </button>
       </div>
     );
@@ -111,7 +111,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
         <button
           type="button"
           onClick={() => setIsPaused((p) => !p)}
-          title={isPaused ? 'Continuar jogo' : 'Pausar jogo (Esc)'}
+          title={isPaused ? 'Continue game' : 'Pause game (Esc)'}
           className="h-8 w-8 rounded-[4px] bg-black/55 hover:bg-black/80 border border-white/15 text-zinc-100 flex items-center justify-center backdrop-blur-sm transition-all duration-150 active:scale-95 cursor-pointer"
         >
           {isPaused ? (
@@ -123,7 +123,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
         <button
           type="button"
           onClick={handleRestart}
-          title="Reiniciar jogo"
+          title="Restart game"
           className="h-8 w-8 rounded-[4px] bg-black/55 hover:bg-black/80 border border-white/15 text-zinc-100 flex items-center justify-center backdrop-blur-sm transition-all duration-150 active:scale-95 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
@@ -131,11 +131,11 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
         <button
           type="button"
           onClick={onExit}
-          title="Sair do jogo"
+          title="Exit game"
           className="h-8 px-2.5 rounded-[4px] bg-black/55 hover:bg-white hover:text-[#070709] border border-white/15 text-zinc-100 text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-sm transition-all duration-150 active:scale-95 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Sair</span>
+          <span>Sign out</span>
         </button>
       </div>
 
@@ -151,7 +151,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
 
             {project.scenes.length > 1 && (
               <div className="flex flex-col gap-1">
-                <div className="text-[11px] text-zinc-400">Cena</div>
+                <div className="text-[11px] text-zinc-400">Scene</div>
                 <div className="flex flex-wrap gap-1">
                   {project.scenes.map((sc) => (
                     <button
@@ -181,7 +181,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
               className="h-9 rounded-[4px] bg-white text-[#070709] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-zinc-200 transition-colors cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
-              Continuar
+              Continue
             </button>
 
             <button
@@ -190,7 +190,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
               className="h-9 rounded-[4px] bg-[#15151C] hover:bg-[#1E1E28] border border-white/12 text-zinc-100 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Reiniciar
+              Restart
             </button>
 
             <button
@@ -199,7 +199,7 @@ export const StandaloneGamePlayer: React.FC<StandaloneGamePlayerProps> = ({
               className="h-9 rounded-[4px] bg-[#15151C] hover:bg-red-950/60 hover:text-red-200 border border-white/12 text-zinc-300 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Voltar aos Projetos
+              Back to Projects
             </button>
           </div>
         </div>

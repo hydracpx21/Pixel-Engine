@@ -195,20 +195,20 @@ export async function registerEngineUser(input: {
   const password = input.password;
 
   if (name.length < 2) {
-    return { ok: false, error: 'Informe um nome válido (mínimo 2 caracteres).' };
+    return { ok: false, error: 'Enter a valid name (at least 2 characters).' };
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: 'Informe um endereço de e-mail válido.' };
+    return { ok: false, error: 'Enter a valid e-mail address.' };
   }
   if (password.length < 6) {
-    return { ok: false, error: 'A senha deve ter pelo menos 6 caracteres.' };
+    return { ok: false, error: 'The password must be at least 6 characters.' };
   }
 
   const users = loadUsers();
   if (users.some((u) => u.email === email)) {
     return {
       ok: false,
-      error: 'Já existe uma conta cadastrada com este e-mail.',
+      error: 'An account with this e-mail already exists.',
     };
   }
 
@@ -241,7 +241,7 @@ export async function loginEngineUser(input: {
   const password = input.password;
 
   if (!email || !password) {
-    return { ok: false, error: 'Preencha seu e-mail e sua senha.' };
+    return { ok: false, error: 'Enter your e-mail and password.' };
   }
 
   const users = loadUsers();
@@ -249,13 +249,13 @@ export async function loginEngineUser(input: {
   if (!found) {
     return {
       ok: false,
-      error: 'Conta não encontrada. Verifique o e-mail ou faça seu cadastro.',
+      error: 'Account not found. Check the e-mail or sign up.',
     };
   }
 
   const candidateHash = await hashPassword(password, found.salt);
   if (candidateHash !== found.passwordHash) {
-    return { ok: false, error: 'Senha incorreta. Tente novamente.' };
+    return { ok: false, error: 'Incorrect password. Try again.' };
   }
 
   const user: EngineUser = {

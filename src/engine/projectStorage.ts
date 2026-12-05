@@ -113,7 +113,7 @@ export function resolveProjectSettings(project?: ProjectData | null): ProjectSet
       ? `PixelProjects/${project.name.replace(/\s+/g, '_')}`
       : 'PixelProjects',
   });
-  const appName = project?.name || 'MeuJogo';
+  const appName = project?.name || 'MyGame';
   const company = project?.settings?.companyName || base.companyName;
   const ver = project?.settings?.version || base.version;
   const defaultPresets = createDefaultNativeExportPresets(appName, company, ver);
@@ -127,6 +127,10 @@ export function resolveProjectSettings(project?: ProjectData | null): ProjectSet
   return {
     ...base,
     ...project.settings,
+    targetResolution:
+      (project.settings.targetResolution as string) === 'Livre'
+        ? 'Free'
+        : project.settings.targetResolution,
     gravity: {
       ...base.gravity,
       ...(project.settings.gravity || {}),
@@ -231,7 +235,7 @@ export function duplicateProject(
   const copy: ProjectData = {
     ...JSON.parse(JSON.stringify(project)),
     id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    name: `${project.name} (Cópia)`,
+    name: `${project.name} (Copy)`,
     createdAt: now,
     updatedAt: now,
   };

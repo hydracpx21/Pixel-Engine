@@ -49,7 +49,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
       setSummary(info);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Falha ao inspecionar arquivos.'
+        err instanceof Error ? err.message : 'Failed to inspect files.'
       );
     } finally {
       setBusy(false);
@@ -65,7 +65,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
       onImportComplete(result, options);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro durante importação.');
+      setError(err instanceof Error ? err.message : 'Import error.');
     } finally {
       setBusy(false);
     }
@@ -109,8 +109,8 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
             <Package className="w-4 h-4 text-white" />
             <h2 className="font-display text-sm font-semibold text-white">
               {mode === 'project'
-                ? 'Importar Projeto (Godot 4 / .bm / .zip / .pixelproj)'
-                : 'Importar Assets sem Perdas (res://)'}
+                ? 'Import Project (Godot 4 / .bm / .zip / .pixelproj)'
+                : 'Import Assets Losslessly (res://)'}
             </h2>
           </div>
           <button
@@ -132,7 +132,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
             >
               <Upload className="w-5 h-5 text-white" />
               <span className="font-semibold text-white">
-                Selecionar Arquivo(s) / .ZIP / .TSCN
+                Select File(s) / .ZIP / .TSCN
               </span>
               <span className="text-[11px] text-zinc-400">
                 .bm, .godot, .zip, .tscn, .gd, .pixelproj.json, .glb
@@ -146,10 +146,10 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
             >
               <FolderOpen className="w-5 h-5 text-white" />
               <span className="font-semibold text-white">
-                Selecionar Pasta de Projeto
+                Select Project Folder
               </span>
               <span className="text-[11px] text-zinc-400">
-                Lê manifesto de projeto, cenas .tscn e subpastas res://
+                Reads project manifest, .tscn scenes and res:// subfolders
               </span>
             </button>
           </div>
@@ -165,25 +165,25 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
                   {summary.kind === 'godot_project'
                     ? 'GODOT 4'
                     : summary.kind === 'bm_bundle'
-                    ? 'PACOTE .BM'
+                    ? '.BM PACKAGE'
                     : summary.kind === 'pixel_json'
                     ? 'PIXEL JSON'
                     : summary.kind === 'zip_bundle'
-                    ? 'PACOTE ZIP'
+                    ? 'ZIP PACKAGE'
                     : 'ASSETS'}
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-[11px] font-mono-tabular text-zinc-300 pt-1">
-                <div>Cenas: {summary.detectedFiles.scenes.length}</div>
-                <div>Modelos 3D: {summary.detectedFiles.models.length}</div>
-                <div>Texturas: {summary.detectedFiles.textures.length}</div>
-                <div>Animações: {summary.detectedFiles.animations.length}</div>
+                <div>Scenes: {summary.detectedFiles.scenes.length}</div>
+                <div>3D Models: {summary.detectedFiles.models.length}</div>
+                <div>Textures: {summary.detectedFiles.textures.length}</div>
+                <div>Animations: {summary.detectedFiles.animations.length}</div>
                 <div>Scripts (.gd/.cs/.js): {summary.detectedFiles.scripts.length}</div>
                 <div>Outros res://: {summary.detectedFiles.other.length}</div>
               </div>
               <div className="text-[10px] font-mono-tabular text-zinc-400 pt-1 border-t border-white/10">
-                Preservação sem perdas: {summary.totalRawFiles} arquivo(s) serão mantidos em res://
+                Lossless preservation: {summary.totalRawFiles} file(s) will be kept in res://
               </div>
             </div>
           )}
@@ -192,13 +192,13 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
           <div className="p-3.5 rounded-lg bg-[#08080B] border border-white/10 flex flex-col gap-3">
             <div className="flex items-center gap-1.5 font-display font-semibold text-zinc-200">
               <Sliders className="w-3.5 h-3.5" />
-              <span>Configuração de Importação (Pipeline res://)</span>
+              <span>Import Settings (res:// Pipeline)</span>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <span className="block text-[11px] text-zinc-400 mb-1">
-                  Pasta Destino (res://)
+                  Destination Folder (res://)
                 </span>
                 <input
                   type="text"
@@ -212,7 +212,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
 
               <div>
                 <span className="block text-[11px] text-zinc-400 mb-1">
-                  Escala Global
+                  Global Scale
                 </span>
                 <input
                   type="number"
@@ -230,7 +230,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
 
               <div>
                 <span className="block text-[11px] text-zinc-400 mb-1">
-                  Filtro de Texturas
+                  Texture Filter
                 </span>
                 <PixelSelect
                   value={options.textureFilter}
@@ -251,7 +251,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
 
             <div className="grid grid-cols-2 gap-3 pt-1">
               <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                <span>Normalizar Bounds (2m)</span>
+                <span>Normalize Bounds (2m)</span>
                 <input
                   type="checkbox"
                   checked={options.normalizeModelBounds}
@@ -266,7 +266,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
               </label>
 
               <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                <span>Extrair Esqueleto & Clipes</span>
+                <span>Extract Skeleton & Clips</span>
                 <input
                   type="checkbox"
                   checked={options.extractSkeletonAnimations}
@@ -281,7 +281,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
               </label>
 
               <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                <span>Gerar Colisor na Importação</span>
+                <span>Generate Collider on Import</span>
                 <input
                   type="checkbox"
                   checked={options.generateColliders}
@@ -330,7 +330,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
               onClick={onClose}
               className="h-9 px-4 rounded-lg bg-[#14141A] border border-white/15 text-zinc-300 hover:text-white cursor-pointer"
             >
-              Cancelar
+              Cancel
             </button>
             <button
               type="button"
@@ -339,7 +339,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
               className="h-9 px-5 rounded-lg bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center gap-2 disabled:opacity-40 cursor-pointer"
             >
               <Layers className="w-3.5 h-3.5" />
-              {busy ? 'Importando...' : 'Reimportar & Carregar'}
+              {busy ? 'Importing...' : 'Reimport & Load'}
             </button>
           </div>
         </div>

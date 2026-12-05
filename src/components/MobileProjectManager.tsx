@@ -78,27 +78,27 @@ const TEMPLATE_OPTIONS: {
 }[] = [
   {
     id: 'terrain_sandbox',
-    title: 'Mundo 3D + Terreno',
+    title: 'World 3D + Terrain',
     dimension: '3D',
-    desc: 'Terreno esculpível, água, vegetação e player C#.',
+    desc: 'Sculptable terrain, water, vegetation and C# player.',
   },
   {
     id: 'physics_platformer',
-    title: 'Arena Física 3D',
+    title: '3D Physics Arena',
     dimension: '3D',
-    desc: 'Corpos rígidos, colisões e sombras.',
+    desc: 'Rigid bodies, collisions and shadows.',
   },
   {
     id: 'game_2d',
-    title: 'Plataforma 2D',
+    title: '2D Platformer',
     dimension: '2D',
-    desc: 'Câmera ortográfica e física 2D.',
+    desc: 'Orthographic camera and 2D physics.',
   },
   {
     id: 'empty',
-    title: 'Cena Vazia Base',
+    title: 'Empty Base Scene',
     dimension: '3D',
-    desc: 'Câmera, luz direcional e plano base.',
+    desc: 'Camera, directional light and base plane.',
   },
 ];
 
@@ -114,7 +114,7 @@ function formatProjectTime(iso: string): string {
       hour: '2-digit',
       minute: '2-digit',
     });
-    if (sameDay) return `Hoje, ${hm}`;
+    if (sameDay) return `Today, ${hm}`;
     return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
@@ -170,7 +170,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
   );
 
   const [settings] = useState<EngineGlobalSettings>(() => loadEngineSettings());
-  const [newName, setNewName] = useState('Novo Projeto');
+  const [newName, setNewName] = useState('New Project');
   const [newDesc, setNewDesc] = useState('');
   const [newLocation, setNewLocation] = useState(
     settings.defaultLocationPath || 'PixelProjects'
@@ -236,7 +236,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
       try {
         const parsed = JSON.parse(String(reader.result)) as ProjectData;
         if (!parsed.id || !Array.isArray(parsed.scenes)) {
-          throw new Error('Arquivo .pixelproj.json inválido.');
+          throw new Error('Invalid .pixelproj.json file.');
         }
         const imported: ProjectData = {
           ...parsed,
@@ -248,7 +248,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
         setSelectedProjectId(imported.id);
       } catch (err) {
         setImportError(
-          err instanceof Error ? err.message : 'Falha ao importar projeto.'
+          err instanceof Error ? err.message : 'Failed to import project.'
         );
       }
     };
@@ -312,7 +312,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <PixelLogoMark className="w-5 h-5 text-white shrink-0" />
           <span className="font-display text-xs font-bold tracking-wider text-white whitespace-nowrap">
-            PIXEL STUDIO
+            PIXEL ENGINE
           </span>
         </div>
 
@@ -331,7 +331,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               <span aria-hidden="true" className="px-tab-indicator absolute left-0 right-0 bottom-0 h-[2px] bg-white" />
             )}
             <FolderKanban className="w-3.5 h-3.5" />
-            <span>Projetos</span>
+            <span>Projects</span>
           </button>
           <button
             type="button"
@@ -346,7 +346,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               <span aria-hidden="true" className="px-tab-indicator absolute left-0 right-0 bottom-0 h-[2px] bg-white" />
             )}
             <BookOpen className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline sm:inline">Biblioteca de Recursos</span>
+            <span className="hidden xs:inline sm:inline">Asset Library</span>
             <span className="xs:hidden sm:hidden">Recursos</span>
           </button>
         </nav>
@@ -357,11 +357,11 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
             <button
               type="button"
               onClick={() => openUpdateDownload(updateInfo.url)}
-              title={`Atualização disponível: v${updateInfo.version}`}
+              title={`Update available: v${updateInfo.version}`}
               className="h-8 px-2.5 rounded-[3px] bg-white text-[#070709] border border-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all duration-200 active:scale-[0.97]"
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Atualizar</span>
+              <span className="hidden sm:inline">Update</span>
             </button>
           )}
           <button
@@ -374,13 +374,13 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Configurações</span>
+            <span className="hidden sm:inline">Settings</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSection(section === 'account' ? 'projects' : 'account')}
-            title={currentUser ? currentUser.name : 'Conta'}
+            title={currentUser ? currentUser.name : 'Account'}
             className={`h-8 px-2.5 rounded-[3px] border text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all duration-200 active:scale-[0.97] ${
               section === 'account'
                 ? 'bg-white text-[#070709] border-white font-semibold'
@@ -389,7 +389,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
           >
             <User className="w-3.5 h-3.5" />
             <span className="hidden md:inline max-w-[90px] truncate">
-              {currentUser?.name || 'Conta'}
+              {currentUser?.name || 'Account'}
             </span>
           </button>
         </div>
@@ -406,22 +406,22 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               className="h-9 px-3 rounded-[3px] bg-white text-[#070709] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Criar</span>
+              <span>Create</span>
             </button>
             <button
               type="button"
               onClick={() => setImportModalOpen(true)}
               className="h-9 px-3 rounded-[3px] bg-[#14141A] border border-white/12 text-xs text-zinc-100 hover:border-white/30 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-              title="Importar projeto Godot 4, .bm, ZIP ou cena"
+              title="Import Godot 4 project, .bm, ZIP or scene"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Importar</span>
+              <span>Import</span>
             </button>
             <button
               type="button"
               onClick={() => setBmConverterOpen(true)}
               className="h-9 px-3 rounded-[3px] bg-[#14141A] border border-white/12 text-xs text-zinc-100 hover:border-white/30 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-              title="Converter e exportar entre .bm e Godot 4 (.godot)"
+              title="Convert and export between .bm and Godot 4 (.godot)"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
               <span>.bm ↔ .godot</span>
@@ -440,7 +440,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filtrar Projetos"
+                placeholder="Filter Projects"
                 className="w-full h-9 pl-3 pr-8 rounded-[3px] bg-[#060608] border border-white/12 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
               />
               <Search className="w-3.5 h-3.5 text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -454,9 +454,9 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 value={sortMode}
                 onChange={(val) => setSortMode(val as SortMode)}
                 options={[
-                  { value: 'updated', label: 'Última Modificação' },
-                  { value: 'name', label: 'Nome (A-Z)' },
-                  { value: 'dimension', label: 'Dimensão (3D/2D)' },
+                  { value: 'updated', label: 'Last Modified' },
+                  { value: 'name', label: 'Name (A-Z)' },
+                  { value: 'dimension', label: 'Dimension (3D/2D)' },
                 ]}
                 menuMinWidth={165}
                 className="h-9 px-2.5 rounded-[3px] bg-[#14141A]"
@@ -472,7 +472,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 onClick={() => setImportError(null)}
                 className="text-red-300 cursor-pointer"
               >
-                Fechar
+                Close
               </button>
             </div>
           )}
@@ -486,11 +486,11 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                   <div className="max-w-md space-y-1">
                     <p className="text-sm font-semibold text-white">
                       {search
-                        ? 'Nenhum projeto encontrado para este filtro.'
-                        : 'Você não tem nenhum projeto ainda.'}
+                        ? 'No projects found for this filter.'
+                        : "You don't have any projects yet."}
                     </p>
                     <p className="text-xs text-zinc-400">
-                      Comece criando um novo projeto, importando um existente ou escolhendo um modelo da Biblioteca de Recursos.
+                      Start by creating a new project, importing an existing one, or choosing a template from the Asset Library.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-2">
@@ -500,7 +500,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                       className="h-10 px-3.5 rounded-[3px] bg-[#1B1B22] hover:bg-white hover:text-[#070709] border border-white/15 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      Criar Novo Projeto
+                      Create New Project
                     </button>
                     <button
                       type="button"
@@ -508,7 +508,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                       className="h-10 px-3.5 rounded-[3px] bg-[#1B1B22] hover:bg-[#25252E] border border-white/15 text-xs font-medium text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <FolderOpen className="w-3.5 h-3.5" />
-                      Importar Projeto Existente
+                      Import Existing Project
                     </button>
                     <button
                       type="button"
@@ -516,7 +516,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                       className="h-10 px-3.5 rounded-[3px] bg-[#1B1B22] hover:bg-[#25252E] border border-white/15 text-xs font-medium text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
-                      Abrir Biblioteca de Recursos
+                      Open Asset Library
                     </button>
                   </div>
                 </div>
@@ -541,8 +541,16 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                             : 'hover:bg-[#14141B]'
                         }`}
                       >
-                        <div className="w-16 h-11 rounded-[3px] overflow-hidden bg-[#070709] border border-white/12 shrink-0">
-                          <ProjectCardArtwork template={proj.template} />
+                        <div className="relative w-16 h-11 rounded-[3px] overflow-hidden bg-[#070709] border border-white/12 shrink-0">
+                          {resolveProjectSettings(proj).gameIcon ? (
+                            <img
+                              src={resolveProjectSettings(proj).gameIcon}
+                              alt=""
+                              className="absolute inset-0 w-full h-full object-contain p-1"
+                            />
+                          ) : (
+                            <ProjectCardArtwork template={proj.template} />
+                          )}
                         </div>
 
                         <div className="flex-1 min-w-0">
@@ -584,7 +592,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                                   }}
                                   className="sm:hidden h-7 px-2.5 rounded-[3px] bg-white text-[#070709] text-[11px] font-semibold shrink-0 cursor-pointer"
                                 >
-                                  Abrir
+                                  Open
                                 </button>
                               )}
                             </div>
@@ -611,7 +619,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 className="h-9 px-3 rounded-[3px] bg-[#1B1B24] hover:bg-white hover:text-[#070709] disabled:opacity-40 disabled:pointer-events-none border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-2 shrink-0 cursor-pointer transition-colors"
               >
                 <Edit3 className="w-3.5 h-3.5 shrink-0" />
-                <span>Editar</span>
+                <span>Edit</span>
               </button>
 
               <button
@@ -621,7 +629,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 className="h-9 px-3 rounded-[3px] bg-[#14141A] hover:bg-emerald-500 hover:text-[#050507] disabled:opacity-40 disabled:pointer-events-none border border-white/10 text-xs text-zinc-200 inline-flex items-center gap-2 shrink-0 cursor-pointer transition-colors"
               >
                 <Play className="w-3.5 h-3.5 shrink-0" />
-                <span>Executar</span>
+                <span>Run</span>
               </button>
 
               <button
@@ -635,7 +643,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 className="h-9 px-3 rounded-[3px] bg-[#14141A] hover:bg-[#1E1E28] disabled:opacity-40 disabled:pointer-events-none border border-white/10 text-xs text-zinc-200 inline-flex items-center gap-2 shrink-0 cursor-pointer transition-colors"
               >
                 <Pencil className="w-3.5 h-3.5 shrink-0" />
-                <span>Renomear</span>
+                <span>Rename</span>
               </button>
 
               <button
@@ -645,7 +653,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 className="h-9 px-3 rounded-[3px] bg-[#14141A] hover:bg-[#1E1E28] disabled:opacity-40 disabled:pointer-events-none border border-white/10 text-xs text-zinc-200 inline-flex items-center gap-2 shrink-0 cursor-pointer transition-colors"
               >
                 <Copy className="w-3.5 h-3.5 shrink-0" />
-                <span>Duplicar</span>
+                <span>Duplicate</span>
               </button>
 
               <button
@@ -685,7 +693,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                     className="w-full h-9 px-3 rounded-[3px] bg-red-600 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Confirmar Exclusão</span>
+                    <span>Confirm Delete</span>
                   </button>
                 ) : (
                   <button
@@ -697,7 +705,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                     className="w-full h-9 px-3 rounded-[3px] bg-[#14141A] hover:bg-red-950/60 hover:text-red-300 disabled:opacity-40 disabled:pointer-events-none border border-white/10 text-xs text-zinc-300 inline-flex items-center gap-2 shrink-0 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Remover</span>
+                    <span>Remove</span>
                   </button>
                 )}
               </div>
@@ -712,10 +720,10 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-white">
-                Biblioteca de Recursos & Modelos
+                Asset & Model Library
               </h2>
               <p className="text-xs text-zinc-400">
-                Crie um novo projeto diretamente a partir de cenas iniciais prontas ou consulte a referência C# / Blueprints.
+                Create a new project from ready-made starter scenes or check the C# / Blueprints reference.
               </p>
             </div>
           </div>
@@ -751,7 +759,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                     }}
                     className="w-full h-9 rounded-[3px] bg-white text-[#070709] text-xs font-semibold cursor-pointer"
                   >
-                    Usar Modelo
+                    Use Template
                   </button>
                 </div>
               </div>
@@ -761,23 +769,23 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3.5 rounded-[4px] bg-[#0D0D12] border border-white/12 space-y-2 text-xs text-zinc-300">
               <div className="font-display font-semibold text-white">
-                Controles Touch no Editor
+                Touch Controls in the Editor
               </div>
               <div className="flex justify-between py-1 border-b border-white/8">
-                <span>Girar Câmera 3D</span>
-                <span className="text-white font-medium">Arrastar 1 dedo</span>
+                <span>Orbit 3D Camera</span>
+                <span className="text-white font-medium">Drag with 1 finger</span>
               </div>
               <div className="flex justify-between py-1 border-b border-white/8">
                 <span>Zoom & Pan</span>
-                <span className="text-white font-medium">Pinça 2 dedos</span>
+                <span className="text-white font-medium">Two-finger pinch</span>
               </div>
               <div className="flex justify-between py-1 border-b border-white/8">
-                <span>Lógica no Play Mode</span>
+                <span>Logic in Play Mode</span>
                 <span className="text-white font-medium">Blueprints & Scripts C#/JS</span>
               </div>
               <div className="flex justify-between py-1">
-                <span>Painéis Laterais</span>
-                <span className="text-white font-medium">Minimizar & Mover Lados</span>
+                <span>Side Panels</span>
+                <span className="text-white font-medium">Minimize & Move Sides</span>
               </div>
             </div>
 
@@ -803,7 +811,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
         <div key="mob_sec_settings" className="px-tab-enter flex-1 min-h-0 flex flex-col p-3 gap-2.5 overflow-hidden">
           <div className="flex items-center justify-between gap-2 shrink-0">
             <h2 className="font-display text-sm font-bold text-white">
-              Configurações do Projeto
+              Project Settings
             </h2>
             {projects.length > 0 && (
               <PixelSelect
@@ -829,7 +837,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
             </div>
           ) : (
             <div className="p-6 rounded-[4px] bg-[#0D0D12] border border-white/12 text-xs text-zinc-400">
-              Crie um projeto para configurar física, gráficos e plugins.
+              Create a project to configure physics, graphics and plugins.
             </div>
           )}
         </div>
@@ -845,10 +853,10 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               </div>
               <div>
                 <h2 className="font-display text-sm font-bold text-white">
-                  Pixel Studio Pictures Mobile
+                  Pixel Engine Mobile
                 </h2>
                 <p className="text-xs text-zinc-400">
-                  Motor 2D/3D PBR, Blueprints, Shaders GLSL e C#/JS em tela cheia no celular.
+                  PBR 2D/3D engine, Blueprints, GLSL shaders and C#/JS in full screen on mobile.
                 </p>
               </div>
             </div>
@@ -865,7 +873,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                     </div>
                   </div>
                   <span className="text-[11px] font-mono-tabular text-zinc-300">
-                    Sessão Salva
+                    Session Saved
                   </span>
                 </div>
                 {onLogout && (
@@ -875,7 +883,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                     className="w-full h-10 rounded-[3px] border border-white/15 text-xs text-zinc-200 hover:bg-white/10 inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
-                    Sair da Conta
+                    Sign Out
                   </button>
                 )}
               </div>
@@ -885,7 +893,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               <div>
                 <h3 className="text-sm font-semibold text-white">Legal</h3>
                 <p className="text-xs text-zinc-400">
-                  Termos de uso e política de privacidade.
+                  Terms of use and privacy policy.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -894,14 +902,14 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                   onClick={() => setLegalDoc('terms')}
                   className="h-9 rounded-[3px] border border-white/15 text-xs text-zinc-200 hover:bg-white/10 cursor-pointer"
                 >
-                  Termos de Uso
+                  Terms of Use
                 </button>
                 <button
                   type="button"
                   onClick={() => setLegalDoc('privacy')}
                   className="h-9 rounded-[3px] border border-white/15 text-xs text-zinc-200 hover:bg-white/10 cursor-pointer"
                 >
-                  Política de Privacidade
+                  Privacy Policy
                 </button>
               </div>
             </div>
@@ -915,7 +923,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
           <div className="px-modal-enter w-full sm:max-w-lg max-h-[92dvh] bg-[#0C0C10] border-t sm:border border-white/15 rounded-t-2xl sm:rounded-[4px] flex flex-col overflow-hidden">
             <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
               <h2 className="font-display text-sm font-bold text-white">
-                Criar Novo Projeto
+                Create New Project
               </h2>
               <button
                 type="button"
@@ -932,7 +940,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
             >
               <div>
                 <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  Nome do Projeto
+                  Project Name
                 </label>
                 <input
                   type="text"
@@ -962,14 +970,14 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                         : 'bg-[#060608] text-zinc-300 border-white/15'
                     }`}
                   >
-                    Modo {dim}
+                    Mode {dim}
                   </button>
                 ))}
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  Pasta Local
+                  Local Folder
                 </label>
                 <input
                   type="text"
@@ -983,7 +991,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <span className="block text-[11px] text-zinc-400 mb-1">
-                    Resolução
+                    Resolution
                   </span>
                   <PixelSelect
                     value={newResolution}
@@ -996,14 +1004,14 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                       { value: '1080p', label: '1080p' },
                       { value: '720p', label: '720p' },
                       { value: '1440p', label: '1440p' },
-                      { value: 'Livre', label: 'Livre' },
+                      { value: 'Free', label: 'Free' },
                     ]}
                     className="w-full h-9 px-2.5 rounded-[3px]"
                   />
                 </div>
                 <div>
                   <span className="block text-[11px] text-zinc-400 mb-1">
-                    Taxa de FPS
+                    Frame Rate
                   </span>
                   <PixelSelect
                     value={String(newFps)}
@@ -1020,7 +1028,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 </div>
                 <div>
                   <span className="block text-[11px] text-zinc-400 mb-1">
-                    Gravidade Y
+                    Gravity Y
                   </span>
                   <input
                     type="number"
@@ -1051,7 +1059,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
 
               <div>
                 <span className="block text-xs font-medium text-zinc-300 mb-1.5">
-                  Cena Base
+                  Base Scene
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   {TEMPLATE_OPTIONS.map((tpl) => (
@@ -1083,7 +1091,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 type="submit"
                 className="w-full h-11 rounded-[3px] bg-white text-[#070709] text-sm font-bold cursor-pointer mt-1"
               >
-                Criar e Editar
+                Create e Edit
               </button>
             </form>
           </div>
@@ -1100,8 +1108,8 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               setSelectedProjectId(res.project.id);
             } else {
               const proj = buildNewProject({
-                name: res.scenes[0]?.name || 'Projeto Importado',
-                description: 'Projeto importado via pipeline res:// (sem perda de arquivos)',
+                name: res.scenes[0]?.name || 'Imported Project',
+                description: 'Project imported via res:// pipeline (lossless files)',
                 dimension: '3D',
                 template: 'empty',
               });

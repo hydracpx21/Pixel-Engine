@@ -13,10 +13,10 @@ import { ProjectData, ProjectTemplateId } from '../types/engine';
 import { PixelLogoMark } from './ProjectArtwork';
 
 const TEMPLATE_LABELS: Record<ProjectTemplateId, string> = {
-  terrain_sandbox: 'Mundo 3D com Terreno',
-  physics_platformer: 'Arena Física 3D',
-  game_2d: 'Plataforma 2D Ortográfica',
-  empty: 'Cena Vazia Base',
+  terrain_sandbox: '3D World with Terrain',
+  physics_platformer: '3D Physics Arena',
+  game_2d: 'Orthographic 2D Platformer',
+  empty: 'Empty Base Scene',
 };
 
 function useExactTimer(durationMs: number, onComplete: () => void) {
@@ -66,32 +66,32 @@ export const StartupLogoIntro: React.FC<{ onComplete: () => void }> = ({
 
   const stageLabel =
     elapsedSec < 4
-      ? 'Traçando Geometria e Núcleo Gráfico'
+      ? 'Tracing Geometry and Graphics Core'
       : elapsedSec < 9
-      ? 'Inicializando Identidade Pixel Studio Pictures'
+      ? 'Initializing Pixel Engine Identity'
       : elapsedSec < 15
-      ? 'Carregando Subsistemas Forward+ e Física'
-      : 'Preparando Autenticação do Estúdio';
+      ? 'Loading Forward+ and Physics Subsystems'
+      : 'Preparing Studio Authentication';
 
   const pillars = [
     {
-      title: 'Renderização Forward+',
-      sub: 'Iluminação PBR, sombras PCF e pós-processamento GPU',
+      title: 'Forward+ Rendering',
+      sub: 'PBR lighting, PCF shadows and GPU post-processing',
       threshold: 9.2,
     },
     {
-      title: 'Motor 2D & 3D Nativo',
-      sub: 'Hierarquia unificada, câmeras ortográfica e perspectiva',
+      title: 'Native 2D & 3D Engine',
+      sub: 'Unified hierarchy, orthographic and perspective cameras',
       threshold: 10.6,
     },
     {
-      title: 'Importação Real 3D',
-      sub: 'Carregamento direto de FBX, OBJ, GLTF, GLB e texturas',
+      title: 'Real 3D Import',
+      sub: 'Direct loading of FBX, OBJ, GLTF, GLB and textures',
       threshold: 12.0,
     },
     {
       title: 'Scripts C# & JavaScript',
-      sub: 'Compilação integrada com simulação imediata na viewport',
+      sub: 'Integrated compilation with immediate viewport simulation',
       threshold: 13.4,
     },
   ];
@@ -126,10 +126,10 @@ export const StartupLogoIntro: React.FC<{ onComplete: () => void }> = ({
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <PixelLogoMark className="w-4 h-4 text-white/80 shrink-0" />
             <span className="font-display font-semibold text-zinc-300 tracking-wide truncate">
-              PIXEL STUDIO PICTURES
+              PIXEL ENGINE
             </span>
             <span className="hidden sm:inline">·</span>
-            <span className="hidden sm:inline">Sequência de Inicialização</span>
+            <span className="hidden sm:inline">Startup Sequence</span>
           </div>
           <div className="font-mono-tabular text-zinc-400 shrink-0">
             <span>{elapsedSec.toFixed(1)}s</span>
@@ -246,7 +246,7 @@ export const StartupLogoIntro: React.FC<{ onComplete: () => void }> = ({
                 transition={{ duration: 0.9, ease: 'easeOut' }}
                 className="text-sm sm:text-base text-zinc-300 tracking-wide"
               >
-                Crie. Desenvolva. Jogue.
+                Create. Develop. Play.
               </motion.p>
             </div>
           </div>
@@ -311,32 +311,32 @@ export const ProjectCreationIntro: React.FC<{
   const steps = [
     {
       time: 0,
-      title: 'Estruturando manifesto e diretório local do projeto',
+      title: 'Structuring project manifest and local directory',
       icon: FolderCog,
     },
     {
       time: 3.5,
-      title: 'Construindo Cena Principal, câmera e hierarquia base',
+      title: 'Building Main Scene, camera and base hierarchy',
       icon: Layers,
     },
     {
       time: 7.0,
-      title: 'Configurando iluminação direcional e mapa de sombras PCF',
+      title: 'Configuring directional lighting and PCF shadow map',
       icon: Sun,
     },
     {
       time: 10.5,
-      title: `Gerando scripts iniciais (${project.settings?.defaultScriptLanguage === 'javascript' ? 'JavaScript' : 'C#'})`,
+      title: `Generating initial scripts (${project.settings?.defaultScriptLanguage === 'javascript' ? 'JavaScript' : 'C#'})`,
       icon: Code2,
     },
     {
       time: 14.0,
-      title: 'Inicializando materiais PBR e malhas padrão do template',
+      title: 'Initializing PBR materials and template default meshes',
       icon: Box,
     },
     {
       time: 17.5,
-      title: 'Validando mundo físico e abrindo pipeline do editor',
+      title: 'Validating physics world and opening editor pipeline',
       icon: Cpu,
     },
   ];
@@ -364,10 +364,10 @@ export const ProjectCreationIntro: React.FC<{
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <PixelLogoMark className="w-4 h-4 text-white shrink-0" />
             <span className="font-display font-semibold text-white tracking-wide truncate">
-              PIXEL STUDIO PICTURES
+              PIXEL ENGINE
             </span>
             <span className="hidden sm:inline text-zinc-600">·</span>
-            <span className="hidden sm:inline text-zinc-300">Criação de Novo Projeto</span>
+            <span className="hidden sm:inline text-zinc-300">New Project Creation</span>
           </div>
           <div className="font-mono-tabular text-zinc-400 shrink-0">
             <span>{elapsedSec.toFixed(1)}s</span>
@@ -384,7 +384,7 @@ export const ProjectCreationIntro: React.FC<{
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-[11px] uppercase tracking-wider text-zinc-500">
-                    Novo Projeto
+                    New Project
                   </div>
                   <h1 className="font-display text-xl sm:text-3xl font-bold text-white tracking-tight mt-1 truncate">
                     {project.name}
@@ -495,22 +495,22 @@ export const ProjectCreationIntro: React.FC<{
                 </svg>
 
                 <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-mono-tabular text-zinc-400">
-                  <span>Cena Principal · {project.dimension}</span>
+                  <span>Main Scene · {project.dimension}</span>
                   <span>
-                    {project.scenes[0]?.objects.length ?? 0} objetos base
+                    {project.scenes[0]?.objects.length ?? 0} base objects
                   </span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4 pt-1 text-xs border-t border-white/10">
                 <div>
-                  <div className="text-zinc-500">Modelo Inicial</div>
+                  <div className="text-zinc-500">Starter Template</div>
                   <div className="text-zinc-200 font-medium mt-0.5">
                     {TEMPLATE_LABELS[project.template]}
                   </div>
                 </div>
                 <div>
-                  <div className="text-zinc-500">Modo & Linguagem</div>
+                  <div className="text-zinc-500">Mode & Language</div>
                   <div className="text-zinc-200 font-medium mt-0.5">
                     {project.dimension} ·{' '}
                     {project.settings?.defaultScriptLanguage === 'javascript'
@@ -519,7 +519,7 @@ export const ProjectCreationIntro: React.FC<{
                   </div>
                 </div>
                 <div className="col-span-2">
-                  <div className="text-zinc-500">Diretório de Destino</div>
+                  <div className="text-zinc-500">Destination Directory</div>
                   <div className="font-mono-tabular text-zinc-300 mt-0.5 truncate">
                     {project.settings?.localPath || `PixelProjects/${project.name}`}
                   </div>
@@ -531,7 +531,7 @@ export const ProjectCreationIntro: React.FC<{
           {/* Right Construction Timeline */}
           <section className="lg:col-span-6 space-y-2.5 sm:space-y-3">
             <div className="text-xs uppercase tracking-wider text-zinc-500 font-semibold pb-1">
-              Pipeline de Construção do Projeto
+              Project Build Pipeline
             </div>
             {steps.map((step, idx) => {
               const Icon = step.icon;
@@ -583,7 +583,7 @@ export const ProjectCreationIntro: React.FC<{
                     </span>
                   </div>
                   <span className="font-mono-tabular text-[11px] text-zinc-400 shrink-0">
-                    {isDone ? 'Concluído' : isCurrent ? 'Executando' : 'Aguardando'}
+                    {isDone ? 'Done' : isCurrent ? 'Running' : 'Waiting'}
                   </span>
                 </motion.div>
               );
@@ -648,7 +648,7 @@ export const EditorResourcesIntro: React.FC<{
           transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
           className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-white uppercase"
         >
-          PIXEL STUDIO PICTURES
+          PIXEL ENGINE
         </motion.h1>
       </motion.div>
     </div>

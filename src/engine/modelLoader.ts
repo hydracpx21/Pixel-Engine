@@ -163,11 +163,11 @@ export function readFileAsDataUrl(file: File): Promise<string> {
       if (typeof reader.result === 'string') {
         resolve(reader.result);
       } else {
-        reject(new Error('Falha ao ler arquivo como DataURL.'));
+        reject(new Error('Failed to read file as DataURL.'));
       }
     };
     reader.onerror = () =>
-      reject(reader.error || new Error('Erro de leitura de arquivo.'));
+      reject(reader.error || new Error('File read error.'));
     reader.readAsDataURL(file);
   });
 }
@@ -1131,8 +1131,8 @@ export async function importModelFileWithMeta(
     const isBlend = /\.blend\d*$/i.test(file.name);
     throw new Error(
       isBlend
-        ? `Arquivo Blender (${file.name}) não é lido diretamente. No Blender use Arquivo → Exportar → glTF 2.0 (.glb) ou FBX e importe o arquivo exportado aqui.`
-        : `Formato não suportado (${file.name}). Use ZIP, FBX, OBJ, GLTF ou GLB.`
+        ? `Blender file (${file.name}) is not read directly. In Blender use File → Export → glTF 2.0 (.glb) or FBX and import the exported file here.`
+        : `Unsupported format (${file.name}). Use ZIP, FBX, OBJ, GLTF or GLB.`
     );
   }
   const warnings: string[] = [];
@@ -1157,7 +1157,7 @@ export async function importModelFileWithMeta(
     dataUrl = arrayBufferToDataUrl(bytes, 'model/gltf+json');
     if (inlined.missingRefs.length > 0) {
       warnings.push(
-        `${file.name}: ${inlined.missingRefs.length} arquivo(s) referenciado(s) não encontrado(s) (${inlined.missingRefs.slice(0, 3).join(', ')}).`
+        `${file.name}: ${inlined.missingRefs.length} referenced file(s) not found (${inlined.missingRefs.slice(0, 3).join(', ')}).`
       );
     }
   }
@@ -1307,14 +1307,14 @@ export async function importTextureFile(
   const isTga = file.name.toLowerCase().endsWith('.tga');
   const isImg = file.type.startsWith('image/') || isImageFileName(file.name);
   if (!isImg) {
-    throw new Error(`Arquivo inválido (${file.name}). Envie uma imagem PNG, JPG, WEBP ou TGA.`);
+    throw new Error(`Invalid file (${file.name}). Send a PNG, JPG, WEBP or TGA image.`);
   }
   let dataUrl: string;
   if (isTga) {
     const buf = await file.arrayBuffer();
     const converted = convertTgaBufferToPngDataUrl(buf);
     if (!converted) {
-      throw new Error(`Não foi possível converter a textura TGA (${file.name}).`);
+      throw new Error(`Could not convert the TGA texture (${file.name}).`);
     }
     dataUrl = converted;
   } else {
@@ -1389,7 +1389,7 @@ async function collectEntriesFromFilesAndZips(
       }
     } catch (err) {
       warnings.push(
-        `Falha ao extrair ZIP (${prefix || 'arquivo'}): ${err instanceof Error ? err.message : 'arquivo inválido'}.`
+        `Failed to extract ZIP (${prefix || 'file'}): ${err instanceof Error ? err.message : 'invalid file'}.`
       );
     }
   };
@@ -1475,7 +1475,7 @@ export async function importModelPackageFiles(
         mtlTexts.set(normRel, txt);
         if (!mtlTexts.has(baseLower)) mtlTexts.set(baseLower, txt);
       } catch {
-        warnings.push(`Falha ao ler material ${entry.name}.`);
+        warnings.push(`Failed to read material ${entry.name}.`);
       }
       continue;
     }
@@ -1487,7 +1487,7 @@ export async function importModelPackageFiles(
         binaryDataUrls.set(normRel, dataUrl);
         if (!binaryDataUrls.has(baseLower)) binaryDataUrls.set(baseLower, dataUrl);
       } catch {
-        warnings.push(`Falha ao ler buffer binário ${entry.name}.`);
+        warnings.push(`Failed to read binary buffer ${entry.name}.`);
       }
       continue;
     }
@@ -1512,7 +1512,7 @@ export async function importModelPackageFiles(
         textureAssetsByPath.set(baseLower, texAsset);
         textureAssetsByPath.set(texAsset.name.toLowerCase(), texAsset);
       } catch {
-        warnings.push(`Textura ignorada (${entry.name}): formato não suportado.`);
+        warnings.push(`Texture ignored (${entry.name}): unsupported format.`);
       }
     }
   }
@@ -1568,14 +1568,14 @@ export async function importModelPackageFiles(
       warnings.push(...res.warnings);
     } catch (err) {
       warnings.push(
-        `Erro ao importar ${mEntry.name}: ${err instanceof Error ? err.message : 'arquivo inválido'}.`
+        `Error importing ${mEntry.name}: ${err instanceof Error ? err.message : 'invalid file'}.`
       );
     }
   }
 
   if (modelEntries.length === 0 && importedTextures.length === 0) {
     warnings.push(
-      'Nenhum modelo 3D (.glb, .gltf, .fbx, .obj) ou textura foi encontrado no arquivo.'
+      'No 3D model (.glb, .gltf, .fbx, .obj) or texture was found in the file.'
     );
   }
 
@@ -1635,7 +1635,7 @@ export async function awaitModelParsed(
     return res;
   } catch (err) {
     cachedPromise.__failed = true;
-    console.error('Erro ao decodificar modelo 3D:', model.name, err);
+    console.error('Error decoding 3D model:', model.name, err);
     return null;
   }
 }

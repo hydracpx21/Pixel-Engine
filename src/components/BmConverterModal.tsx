@@ -51,7 +51,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
       await fn();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Falha durante a conversão.'
+        err instanceof Error ? err.message : 'Conversion failed.'
       );
     } finally {
       setBusy(false);
@@ -96,7 +96,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
             setLastConvertedProject(project);
             setReport({
               sourceName: f.name,
-              outputName: `${project.name} (carregado)`,
+              outputName: `${project.name} (loaded)`,
               outputBytes: f.size,
               projectName: project.name,
               sceneCount: project.scenes.length,
@@ -176,12 +176,12 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
 
         <div className="p-4 overflow-y-auto flex flex-col gap-3.5">
           <p className="text-[11px] text-zinc-400 leading-relaxed">
-            O formato binário <span className="font-mono-tabular text-zinc-200">.bm</span>{' '}
-            (cabeçalho <span className="font-mono-tabular text-zinc-200">PXBM v1</span>)
-            empacota projeto, cenas <span className="font-mono-tabular">.tscn</span>,
-            materiais <span className="font-mono-tabular">.tres</span>, scripts, plugins e
-            100% dos arquivos originais <span className="font-mono-tabular">res://</span>{' '}
-            sem perdas, com conversão bidirecional para projetos Godot 4.
+            The binary format <span className="font-mono-tabular text-zinc-200">.bm</span>{' '}
+            (header <span className="font-mono-tabular text-zinc-200">PXBM v1</span>)
+            packs project, scenes <span className="font-mono-tabular">.tscn</span>,
+            materials <span className="font-mono-tabular">.tres</span>, scripts, plugins and
+            100% of the original files <span className="font-mono-tabular">res://</span>{' '}
+            lossless, with bidirectional conversion for Godot 4 projects.
           </p>
 
           {/* Active project quick export */}
@@ -189,7 +189,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
             <div className="p-3 rounded bg-[#08080C] border border-white/12 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display font-semibold text-white truncate">
-                  Projeto Atual: {activeProject.name}
+                  Current Project: {activeProject.name}
                 </span>
                 <span className="text-[10px] font-mono-tabular text-zinc-400 shrink-0">
                   {activeProject.scenes.length} cena(s) ·{' '}
@@ -209,7 +209,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                   className="h-9 px-3 rounded bg-white text-[#070709] font-semibold hover:bg-zinc-200 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Exportar .bm
+                  Export .bm
                 </button>
                 <button
                   type="button"
@@ -223,7 +223,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                   className="h-9 px-3 rounded bg-[#16161F] border border-white/15 text-white hover:bg-white hover:text-[#070709] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <Package className="w-3.5 h-3.5" />
-                  Exportar Godot 4 (.zip)
+                  Export Godot 4 (.zip)
                 </button>
                 <button
                   type="button"
@@ -232,7 +232,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                   className="h-9 px-3 rounded bg-[#16161F] border border-white/15 text-zinc-200 hover:text-white hover:border-white/35 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <FileCode2 className="w-3.5 h-3.5" />
-                  Baixar project.godot
+                  Download project.godot
                 </button>
               </div>
             </div>
@@ -242,11 +242,11 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 rounded bg-[#08080C] border border-white/12 flex flex-col gap-2">
               <div className="font-display font-semibold text-white">
-                .bm → Projeto Godot 4 (.godot)
+                .bm → Godot 4 Project (.godot)
               </div>
               <p className="text-[11px] text-zinc-400">
-                Converte um arquivo .bm em um pacote ZIP pronto para abrir no Godot 4
-                (project.godot v5, .tscn, .tres, scripts, addons e arquivos res://).
+                Converts a .bm file into a ZIP package ready to open in Godot 4
+                (project.godot v5, .tscn, .tres, scripts, addons and res:// files).
               </p>
               <div className="flex flex-col gap-1.5 mt-auto pt-1">
                 <button
@@ -256,7 +256,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                   className="h-8 px-3 rounded bg-[#16161F] border border-white/15 hover:bg-white hover:text-[#070709] text-white font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  Selecionar .bm e Converter
+                  Select .bm and Convert
                 </button>
                 {onImportConvertedProject && (
                   <button
@@ -266,7 +266,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                     className="h-8 px-3 rounded bg-transparent border border-white/12 hover:border-white/35 text-zinc-300 hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                   >
                     <FolderOpen className="w-3.5 h-3.5" />
-                    Abrir .bm na Engine
+                    Open .bm in Engine
                   </button>
                 )}
               </div>
@@ -277,8 +277,8 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                 Godot 4 (.godot / Pasta / ZIP) → .bm
               </div>
               <p className="text-[11px] text-zinc-400">
-                Empacota um projeto Godot 4 inteiro em um único arquivo .bm
-                preservando 100% dos arquivos originais sem perdas.
+                Pack an entire Godot 4 project into a single .bm file
+                preserving 100% of the original files losslessly.
               </p>
               <div className="flex flex-col gap-1.5 mt-auto pt-1">
                 <button
@@ -288,7 +288,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                   className="h-8 px-3 rounded bg-[#16161F] border border-white/15 hover:bg-white hover:text-[#070709] text-white font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  Selecionar .zip / .godot / .tscn
+                  Select .zip / .godot / .tscn
                 </button>
                 <button
                   type="button"
@@ -297,7 +297,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                   className="h-8 px-3 rounded bg-transparent border border-white/12 hover:border-white/35 text-zinc-300 hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <FolderOpen className="w-3.5 h-3.5" />
-                  Selecionar Pasta Godot 4
+                  Select Godot 4 Folder
                 </button>
               </div>
             </div>
@@ -321,8 +321,8 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-mono-tabular text-zinc-300">
-                <div>Cenas: {report.sceneCount}</div>
-                <div>Materiais: {report.materialCount}</div>
+                <div>Scenes: {report.sceneCount}</div>
+                <div>Materials: {report.materialCount}</div>
                 <div>Scripts: {report.scriptCount}</div>
                 <div>Plugins: {report.pluginCount}</div>
                 <div>res://: {report.rawFileCount}</div>
@@ -337,7 +337,7 @@ export const BmConverterModal: React.FC<BmConverterModalProps> = ({
                     }}
                     className="h-7 px-3 rounded bg-white text-[#070709] font-semibold text-[11px] hover:bg-zinc-200 cursor-pointer"
                   >
-                    Abrir Projeto Convertido
+                    Open Converted Project
                   </button>
                 </div>
               )}
