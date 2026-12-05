@@ -2,62 +2,42 @@ Pixel Engine
 
 A Professional Game Development Engine
 
-Pixel Engine is a modern game development engine designed to empower developers to create high-quality 2D and 3D games for mobile devices and desktop platforms.
-
-Built around the Godot 4 engine technology, Pixel Engine aims to provide a professional development environment with powerful editing tools, advanced graphics, physics, scripting, and a complete game creation workflow.
+Pixel Engine is a modern and powerful game development platform designed to create immersive 2D and 3D games for mobile and desktop.
 
 Features
 
-- 2D & 3D Development — Create games in both dimensions.
-- Godot 4 Technology — Built around the Godot engine foundation.
-- 3D Editor — Professional scene editing and object manipulation.
-- Visual Environment — Lighting, shadows, skyboxes, materials, and environments.
-- Asset Management — Import and organize 2D and 3D assets.
-- Scene System — Organize projects using nodes and scene hierarchies.
-- Scripting — Build game logic and interactive systems.
-- Physics Engine — Create realistic game interactions.
-- Mobile Development — Designed with mobile game development in mind.
-- Desktop Support — Expand development to desktop platforms.
+- 2D & 3D Development — Create complete 2D and 3D experiences.
+- Professional Editor — A modern environment for game creation.
+- 3D Scene Editor — Build, organize, and edit 3D worlds.
+- Advanced Graphics — Lighting, shadows, materials, skyboxes, and visual effects.
+- Asset Browser — Import and manage game assets.
+- Scene Management — Organize objects, nodes, and hierarchies.
+- Scripting System — Create gameplay logic and interactive systems.
+- Physics — Build realistic interactions and simulations.
+- Mobile Development — Tools designed for mobile game creation.
+- Desktop Development — Create games for desktop platforms.
 
-Supported Platforms
+Platforms
 
 - Android
 - Windows
-- Other platforms planned for future releases.
+- More platforms planned.
 
 Development Status
 
-<escape>Pixel Engine is currently under active development.</escape>
+Pixel Engine is currently under active development, with continuous improvements, new features, performance optimizations, and editor enhancements.
 
-Features, tools, editor components, and engine systems are continuously being improved to deliver a complete professional game development experience.
+Our Vision
 
-Vision
-
-Our goal is to make professional game development more accessible by combining powerful engine technology with an intuitive and modern editor.
-
-Create. Develop. Build Your World.
-
-Technology
-
-- Godot Engine 4
-- GDScript
-- 2D and 3D Rendering
-- Physics Systems
-- Open-Source Technologies
+Our mission is to provide developers with a professional, accessible, and powerful environment to bring their game ideas to life.
 
 Updates
 
-Pixel Engine will receive regular development updates, improvements, bug fixes, and new features.
+Regular updates will introduce new tools, improvements, bug fixes, and expanded development capabilities.
 
-Credits & Licensing
+License
 
-Pixel Engine builds upon Godot Engine technology. Godot is an open-source project licensed under the MIT License.
-
-Godot Engine: https://godotengine.org/
-
-Godot Repository: https://github.com/godotengine/godot
-
-Please refer to the respective licenses of all third-party components and assets.
+See the project's LICENSE file for licensing information.
 
 ---
 
