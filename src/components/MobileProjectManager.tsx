@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   BookOpen,
@@ -43,6 +43,13 @@ import { ProjectSettingsPanel } from './ProjectSettingsPanel';
 import { GodotImportModal } from './GodotImportModal';
 import { BmConverterModal } from './BmConverterModal';
 import { EngineUser } from '../engine/authStorage';
+import {
+  checkForEngineUpdate,
+  EngineUpdateInfo,
+  isNativeApp,
+  openUpdateDownload,
+} from '../engine/appUpdates';
+import { APP_VERSION } from '../version';
 import { PixelSelect } from './PixelSelect';
 
 interface MobileProjectManagerProps {
@@ -139,6 +146,18 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<EngineUpdateInfo | null>(null);
+
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let cancelled = false;
+    checkForEngineUpdate(APP_VERSION).then((info) => {
+      if (!cancelled && info) setUpdateInfo(info);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -332,6 +351,17 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
 
         {/* Right Actions */}
         <div className="flex items-center gap-1 shrink-0">
+          {updateInfo && (
+            <button
+              type="button"
+              onClick={() => openUpdateDownload(updateInfo.url)}
+              title={`Atualização disponível: v${updateInfo.version}`}
+              className="h-8 px-2.5 rounded-[3px] bg-white text-[#070709] border border-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all duration-200 active:scale-[0.97]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Atualizar</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setSection(section === 'settings' ? 'projects' : 'settings')}

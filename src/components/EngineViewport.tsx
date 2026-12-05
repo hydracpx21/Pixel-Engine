@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Copy, Crosshair, Scissors, Trash2 } from 'lucide-react';
 import * as pc from 'playcanvas';
 import {
   AnimationClipAsset,
@@ -105,6 +106,10 @@ interface EngineViewportProps {
   onChangeTerrainBrush: (brush: TerrainBrushMode) => void;
   onLog: (entry: Omit<ConsoleLogEntry, 'id' | 'timestamp'>) => void;
   onMetrics: (metrics: EngineViewportMetrics) => void;
+  /** Splits an imported model into editable per-sub-mesh child nodes (Godot "Make Local"). */
+  onMakeLocalObject?: (id: string) => void;
+  onDuplicateObject?: (id: string) => void;
+  onDeleteObject?: (id: string) => void;
 }
 
 interface AxisScreenCoords {
@@ -215,10 +220,23 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
   onChangeTerrainBrush,
   onLog,
   onMetrics,
+  onMakeLocalObject,
+  onDuplicateObject,
+  onDeleteObject,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<PlayCanvasEngineHandle | null>(null);
   const wasPlayingRef = useRef<boolean>(false);
+
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    objectId: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (isPlaying || viewMode !== 'viewport') setContextMenu(null);
+  }, [isPlaying, viewMode]);
 
   const [gpuError, setGpuError] = useState<string | null>(null);
   const [hudStats, setHudStats] = useState({
@@ -1437,8 +1455,43 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       let pinchLastDist = 0;
       let pinchLastMid = { x: 0, y: 0 };
       let rmbHeld = false;
+      let longPressTimer: number | null = null;
+
+      const clearLongPress = () => {
+        if (longPressTimer !== null) {
+          window.clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      };
+
+      const openObjectContextMenu = (clientX: number, clientY: number) => {
+        if (
+          propsRef.current.isPlaying ||
+          propsRef.current.viewMode !== 'viewport' ||
+          propsRef.current.toolMode === 'terrain'
+        ) {
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const hit = pickPlayCanvasEntity(
+          editorCam,
+          clientX - rect.left,
+          clientY - rect.top,
+          entityMap,
+          propsRef.current.sceneData.objects,
+          true
+        );
+        if (!hit) return;
+        propsRef.current.onSelectObject(hit.id);
+        setContextMenu({
+          x: Math.max(4, clientX - rect.left),
+          y: Math.max(4, clientY - rect.top),
+          objectId: hit.id,
+        });
+      };
 
       const onPointerDown = (e: PointerEvent) => {
+        clearLongPress();
         if (propsRef.current.isPlaying || propsRef.current.viewMode === 'game') return;
         // Let official PlayCanvas Gizmo capture first if user clicked a gizmo arrow
         if (gizmoDragging || gizmoPointerDown) return;
@@ -1485,6 +1538,17 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
           moved: 0,
           mode: isPan ? 'pan' : 'orbit',
         };
+
+        // Long-press (hold) on a model opens the Godot-style object context menu.
+        if (e.button === 0) {
+          const { clientX, clientY } = e;
+          longPressTimer = window.setTimeout(() => {
+            longPressTimer = null;
+            if (!pointerDownInfo || pointerDownInfo.moved > 6) return;
+            if (propsRef.current.toolMode === 'terrain') return;
+            openObjectContextMenu(clientX, clientY);
+          }, 550);
+        }
       };
 
       const onPointerMove = (e: PointerEvent) => {
@@ -1538,6 +1602,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
         pointerDownInfo.lastX = e.clientX;
         pointerDownInfo.lastY = e.clientY;
         pointerDownInfo.moved += Math.hypot(dx, dy);
+        if (pointerDownInfo.moved > 6) clearLongPress();
 
         if (pointerDownInfo.moved < 3) return;
 
@@ -1563,6 +1628,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       };
 
       const onPointerUp = (e: PointerEvent) => {
+        clearLongPress();
         activePointers.delete(e.pointerId);
         if (e.button === 2) rmbHeld = false;
 
@@ -1627,6 +1693,15 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
               // Clicked empty sky / infinite floor -> deselect & hide gizmo arrows
               propsRef.current.onSelectObject(null);
             }
+          } else if (
+            info.button === 2 &&
+            info.moved < 6 &&
+            !wasGizmo &&
+            !propsRef.current.isPlaying &&
+            propsRef.current.viewMode === 'viewport' &&
+            propsRef.current.toolMode !== 'terrain'
+          ) {
+            openObjectContextMenu(e.clientX, e.clientY);
           }
         }
 
@@ -1643,6 +1718,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       };
 
       const onWindowBlur = () => {
+        clearLongPress();
         activePointers.clear();
         pointerDownInfo = null;
         rmbHeld = false;
@@ -2055,6 +2131,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       app.start();
 
       cleanupFn = () => {
+        clearLongPress();
         if (mountReframeTimer !== null) {
           window.clearTimeout(mountReframeTimer);
           mountReframeTimer = null;
@@ -2184,6 +2261,15 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
     { id: 'z' as const, label: 'Z', color: '#3b82f6', pt: axisCoords.z },
   ].sort((a, b) => a.pt.z - b.pt.z);
 
+  const contextObject = contextMenu
+    ? sceneData.objects.find((o) => o.id === contextMenu.objectId) ?? null
+    : null;
+  const canMakeLocal = Boolean(
+    contextObject?.mesh?.geometry === 'imported_model' &&
+      contextObject.mesh.modelId &&
+      onMakeLocalObject
+  );
+
   return (
     <div className="relative w-full h-full bg-[#7fb9ec] overflow-hidden select-none">
       {/* Real PlayCanvas Engine WebGPU / WebGL 2 Mount */}
@@ -2288,6 +2374,88 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
             ? 'Simulação Pausada'
             : 'Simulando · WASD / Setas para mover · Espaço para pular'}
         </div>
+      )}
+
+      {/* Godot-style object context menu (opened by holding the pointer on an object) */}
+      {contextMenu && !isPlaying && viewMode === 'viewport' && (
+        <>
+          <div
+            className="absolute inset-0 z-30"
+            onPointerDown={() => setContextMenu(null)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setContextMenu(null);
+            }}
+          />
+          <div
+            className="absolute z-40 min-w-[200px] max-w-[260px] rounded-md border border-white/15 bg-[#0E0E13]/[0.98] backdrop-blur-md shadow-2xl py-1 text-[12px] text-zinc-200"
+            style={{ left: contextMenu.x, top: contextMenu.y }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-zinc-500 border-b border-white/10 truncate">
+              {contextObject?.name || 'Objeto'}
+            </div>
+            {canMakeLocal && (
+              <button
+                type="button"
+                onClick={() => {
+                  onMakeLocalObject?.(contextMenu.objectId);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                <Scissors className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
+                <span className="flex-1">Tornar Local (Make Local)</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                engineRef.current?.focusObject(contextMenu.objectId);
+                setContextMenu(null);
+              }}
+              className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-white/10 cursor-pointer"
+            >
+              <Crosshair className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
+              <span className="flex-1">Focar na Câmera</span>
+            </button>
+            {onDuplicateObject && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDuplicateObject(contextMenu.objectId);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-white/10 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
+                <span className="flex-1">Duplicar</span>
+              </button>
+            )}
+            {onDeleteObject && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteObject(contextMenu.objectId);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-red-500/15 text-red-300 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="flex-1">Excluir</span>
+              </button>
+            )}
+            <div className="my-1 border-t border-white/10" />
+            <button
+              type="button"
+              onClick={() => setContextMenu(null)}
+              className="w-full px-3 py-1.5 text-left text-zinc-400 hover:bg-white/10 cursor-pointer"
+            >
+              Cancelar
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

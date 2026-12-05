@@ -331,7 +331,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
           <button
             type="button"
             onClick={() => modelInputRef.current?.click()}
-            title="Importar Modelo 3D ou ZIP com texturas/materiais (.zip, .glb, .gltf, .fbx, .obj, .mtl, .png, .tga)"
+            title="Importar Modelo 3D ou ZIP com texturas/materiais (.zip, .glb, .gltf, .fbx, .obj, .mtl, .png, .tga). Blender: exporte como glTF 2.0 (.glb) ou FBX."
             className="h-7 px-2.5 rounded-[3px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Upload className="w-3 h-3" />
@@ -340,7 +340,7 @@ export const AssetsBrowserPanel: React.FC<AssetsBrowserPanelProps> = ({
           <button
             type="button"
             onClick={() => textureInputRef.current?.click()}
-            title="Importar Textura (.png, .jpg, .webp)"
+            title="Importar Textura (.png, .jpg, .webp, .bmp). Suporta texturas 4K."
             className="h-7 px-2.5 rounded-[3px] bg-[#14141A] border border-white/15 text-zinc-200 hover:text-white hover:border-white/40 text-[11px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ImageIcon className="w-3 h-3" />

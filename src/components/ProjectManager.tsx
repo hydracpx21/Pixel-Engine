@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -50,6 +50,13 @@ import { ProjectSettingsPanel } from './ProjectSettingsPanel';
 import { GodotImportModal } from './GodotImportModal';
 import { BmConverterModal } from './BmConverterModal';
 import { EngineUser } from '../engine/authStorage';
+import {
+  checkForEngineUpdate,
+  EngineUpdateInfo,
+  isNativeApp,
+  openUpdateDownload,
+} from '../engine/appUpdates';
+import { APP_VERSION } from '../version';
 import { PixelSelect } from './PixelSelect';
 
 interface ProjectManagerProps {
@@ -146,6 +153,18 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
     projects[0]?.id || null
   );
   const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<EngineUpdateInfo | null>(null);
+
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let cancelled = false;
+    checkForEngineUpdate(APP_VERSION).then((info) => {
+      if (!cancelled && info) setUpdateInfo(info);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [settings, setSettings] = useState<EngineGlobalSettings>(() =>
     loadEngineSettings()
@@ -306,7 +325,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
 
   return (
     <div
-      className="h-screen w-full bg-[#050507] text-zinc-100 overflow-x-auto overflow-y-hidden"
+      className="h-[100dvh] w-full bg-[#050507] text-zinc-100 overflow-x-auto overflow-y-hidden pt-safe pb-safe"
       onClick={() => openMenuId && setOpenMenuId(null)}
     >
       <div className="h-full w-full min-w-[900px] flex flex-col overflow-hidden">
@@ -320,7 +339,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-zinc-500">
-            Versão PC · Workspace Horizontal
+            {isNativeApp() ? `App v${APP_VERSION}` : `Versão PC v${APP_VERSION}`} · Workspace Horizontal
           </span>
         </div>
       </header>
@@ -413,6 +432,34 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 {projects.length}
               </span>
             </div>
+
+            {updateInfo && (
+              <div className="pt-2.5 border-t border-white/8 space-y-1.5">
+                <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                  Atualização disponível
+                </div>
+                <div className="text-[11px] text-zinc-300">
+                  Versão {updateInfo.version}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openUpdateDownload(updateInfo.url)}
+                    className="flex-1 h-7 rounded-[3px] bg-white text-[#070709] text-[11px] font-semibold hover:bg-zinc-200 cursor-pointer inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3 h-3" />
+                    Baixar APK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUpdateInfo(null)}
+                    className="h-7 px-2 rounded-[3px] border border-white/15 text-[11px] text-zinc-400 hover:text-white hover:border-white/40 cursor-pointer"
+                  >
+                    Depois
+                  </button>
+                </div>
+              </div>
+            )}
 
             {currentUser && (
               <div className="pt-2.5 border-t border-white/8 flex items-center justify-between gap-2">

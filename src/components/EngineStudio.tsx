@@ -1336,6 +1336,135 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     if (selectedId === id) setSelectedId(null);
   };
 
+  const handleMakeLocalObject = useCallback(
+    (id: string) => {
+      const target = activeScene.objects.find((o) => o.id === id);
+      if (!target || target.mesh?.geometry !== 'imported_model' || !target.mesh.modelId) {
+        pushLog({
+          level: 'warn',
+          message: 'Make Local disponível apenas para modelos 3D importados.',
+          source: 'Scene',
+        });
+        return;
+      }
+      const model = (project.models || []).find((m) => m.id === target.mesh!.modelId);
+      if (!model) {
+        pushLog({
+          level: 'warn',
+          message: 'Modelo de origem não encontrado.',
+          source: 'Scene',
+        });
+        return;
+      }
+      const namedSubMeshes = Array.from(
+        new Set((model.subMeshNames || []).filter((n) => Boolean(n && n.trim())))
+      );
+      if (namedSubMeshes.length > 64) {
+        pushLog({
+          level: 'warn',
+          message: `Modelo com ${namedSubMeshes.length} sub-malhas é grande demais para Make Local (limite 64).`,
+          source: 'Scene',
+        });
+        return;
+      }
+
+      const baseMesh = target.mesh;
+      const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const nextMaterials: MaterialAsset[] = [];
+      const localMaterialFor = (subName: string): string | undefined => {
+        const sourceId =
+          baseMesh.subMeshMaterials?.[subName] ||
+          model.defaultSubMeshMaterialIds?.[subName] ||
+          model.primaryMaterialId;
+        const source = sourceId
+          ? project.materials.find((m) => m.id === sourceId)
+          : undefined;
+        if (source) {
+          const clone: MaterialAsset = {
+            ...source,
+            id: `mat_local_${stamp}_${nextMaterials.length}`,
+            name: `${source.name} (Local)`,
+            uvRepeat: source.uvRepeat ? { ...source.uvRepeat } : source.uvRepeat,
+          };
+          nextMaterials.push(clone);
+          return clone.id;
+        }
+        const neutral: MaterialAsset = {
+          id: `mat_local_${stamp}_${nextMaterials.length}`,
+          name: `${model.name} Material (Local)`,
+          color: '#d8dce3',
+          roughness: 0.42,
+          metalness: 0.08,
+          emissive: '#000000',
+          emissiveIntensity: 0,
+          opacity: 1,
+          clearcoat: 0.15,
+          wireframe: false,
+          doubleSided: false,
+          envMapIntensity: 1,
+          uvRepeat: { x: 1, y: 1 },
+          shaderPreset: 'standard',
+          vertexShader: DEFAULT_VERTEX_SHADER,
+          fragmentShader: DEFAULT_FRAGMENT_SHADER,
+        };
+        nextMaterials.push(neutral);
+        return neutral.id;
+      };
+
+      const splitBySubMesh = namedSubMeshes.length > 0;
+      const subNames = splitBySubMesh ? namedSubMeshes : [model.name || 'Mesh'];
+      const children: GameObject[] = subNames.map((subName, index) => {
+        const materialId = splitBySubMesh ? localMaterialFor(subName) : undefined;
+        return {
+          id: `obj_${stamp}_local_${index}`,
+          name: subName,
+          parentId: target.id,
+          active: true,
+          tag: target.tag || 'Model3D',
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          mesh: {
+            ...baseMesh,
+            subMeshMaterials: materialId ? { [subName]: materialId } : undefined,
+            hiddenSubMeshes: splitBySubMesh
+              ? subNames.filter((n) => n !== subName)
+              : undefined,
+          },
+        };
+      });
+
+      commitProjectMutation((prev) => ({
+        ...prev,
+        materials: [...prev.materials, ...nextMaterials],
+        scenes: prev.scenes.map((sc) =>
+          sc.id === prev.activeSceneId
+            ? {
+                ...sc,
+                objects: [
+                  ...sc.objects.map((o) =>
+                    o.id === target.id
+                      ? { ...o, name: `${o.name} (Local)`, mesh: undefined }
+                      : o
+                  ),
+                  ...children,
+                ],
+              }
+            : sc
+        ),
+      }));
+      setSelectedId(target.id);
+      pushLog({
+        level: 'info',
+        message: `Make Local: "${target.name}" expandido em ${children.length} nó(s) com ${nextMaterials.length} material(is) local(is).`,
+        source: 'Scene',
+      });
+    },
+    [activeScene.objects, project.models, project.materials, commitProjectMutation, pushLog]
+  );
+
   const handleSave = useCallback(() => {
     onSaveProject(project);
     setStatusLabel('Projeto salvo');
@@ -1951,7 +2080,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
 
   return (
     <div
-      className="h-screen w-full bg-[#040405] text-zinc-100 overflow-x-auto overflow-y-hidden"
+      className="h-[100dvh] w-full bg-[#040405] text-zinc-100 overflow-x-auto overflow-y-hidden pt-safe pb-safe"
       onClick={() => openMenu && setOpenMenu(null)}
     >
       <div className="h-full w-full min-w-[960px] flex flex-col overflow-hidden">
@@ -2776,6 +2905,9 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                     onChangeTerrainBrush={setTerrainBrush}
                     onLog={pushLog}
                     onMetrics={setMetrics}
+                    onMakeLocalObject={handleMakeLocalObject}
+                    onDuplicateObject={handleDuplicateObject}
+                    onDeleteObject={handleDeleteObject}
                   />
                 </div>
               )}

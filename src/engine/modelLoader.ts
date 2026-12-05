@@ -62,7 +62,7 @@ const IMAGE_EXT_RE = /\.(png|jpe?g|webp|bmp|gif|svg|tga)$/i;
 const MODEL_EXT_RE = /\.(fbx|obj|gltf|glb)$/i;
 
 export const ACCEPTED_MODEL_IMPORT_EXTENSIONS =
-  '.zip,.fbx,.obj,.gltf,.glb,.mtl,.bin,.png,.jpg,.jpeg,.webp,.bmp,.svg,.tga';
+  '.zip,.fbx,.obj,.gltf,.glb,.blend,.blend1,.mtl,.bin,.png,.jpg,.jpeg,.webp,.bmp,.svg,.tga';
 
 export function isImageFileName(name: string): boolean {
   return IMAGE_EXT_RE.test(name.trim());
@@ -1128,8 +1128,11 @@ export async function importModelFileWithMeta(
 ): Promise<ImportedModelResult> {
   const format = detectModelFormat(file.name);
   if (!format) {
+    const isBlend = /\.blend\d*$/i.test(file.name);
     throw new Error(
-      `Formato não suportado (${file.name}). Use ZIP, FBX, OBJ, GLTF ou GLB.`
+      isBlend
+        ? `Arquivo Blender (${file.name}) não é lido diretamente. No Blender use Arquivo → Exportar → glTF 2.0 (.glb) ou FBX e importe o arquivo exportado aqui.`
+        : `Formato não suportado (${file.name}). Use ZIP, FBX, OBJ, GLTF ou GLB.`
     );
   }
   const warnings: string[] = [];
