@@ -68,7 +68,7 @@ export const StartupLogoIntro: React.FC<{ onComplete: () => void }> = ({
     elapsedSec < 4
       ? 'Traçando Geometria e Núcleo Gráfico'
       : elapsedSec < 9
-      ? 'Inicializando Identidade Pixel Engine'
+      ? 'Inicializando Identidade Pixel Studio Pictures'
       : elapsedSec < 15
       ? 'Carregando Subsistemas Forward+ e Física'
       : 'Preparando Autenticação do Estúdio';
@@ -126,7 +126,7 @@ export const StartupLogoIntro: React.FC<{ onComplete: () => void }> = ({
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <PixelLogoMark className="w-4 h-4 text-white/80 shrink-0" />
             <span className="font-display font-semibold text-zinc-300 tracking-wide truncate">
-              PIXEL ENGINE
+              PIXEL STUDIO PICTURES
             </span>
             <span className="hidden sm:inline">·</span>
             <span className="hidden sm:inline">Sequência de Inicialização</span>
@@ -364,7 +364,7 @@ export const ProjectCreationIntro: React.FC<{
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <PixelLogoMark className="w-4 h-4 text-white shrink-0" />
             <span className="font-display font-semibold text-white tracking-wide truncate">
-              PIXEL ENGINE
+              PIXEL STUDIO PICTURES
             </span>
             <span className="hidden sm:inline text-zinc-600">·</span>
             <span className="hidden sm:inline text-zinc-300">Criação de Novo Projeto</span>
@@ -648,7 +648,7 @@ export const EditorResourcesIntro: React.FC<{
           transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
           className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-white uppercase"
         >
-          PIXEL ENGINE
+          PIXEL STUDIO PICTURES
         </motion.h1>
       </motion.div>
     </div>

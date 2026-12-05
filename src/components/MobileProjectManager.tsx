@@ -51,6 +51,7 @@ import {
 } from '../engine/appUpdates';
 import { APP_VERSION } from '../version';
 import { PixelSelect } from './PixelSelect';
+import { LegalDoc, LegalModal } from './LegalModal';
 
 interface MobileProjectManagerProps {
   projects: ProjectData[];
@@ -147,6 +148,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [updateInfo, setUpdateInfo] = useState<EngineUpdateInfo | null>(null);
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
   useEffect(() => {
     if (!isNativeApp()) return;
@@ -310,7 +312,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <PixelLogoMark className="w-5 h-5 text-white shrink-0" />
           <span className="font-display text-xs font-bold tracking-wider text-white whitespace-nowrap">
-            PIXEL ENGINE
+            PIXEL STUDIO
           </span>
         </div>
 
@@ -843,7 +845,7 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
               </div>
               <div>
                 <h2 className="font-display text-sm font-bold text-white">
-                  Pixel Engine Mobile
+                  Pixel Studio Pictures Mobile
                 </h2>
                 <p className="text-xs text-zinc-400">
                   Motor 2D/3D PBR, Blueprints, Shaders GLSL e C#/JS em tela cheia no celular.
@@ -878,6 +880,31 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
                 )}
               </div>
             )}
+
+            <div className="p-4 rounded-[4px] bg-[#0D0D12] border border-white/12 space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">Legal</h3>
+                <p className="text-xs text-zinc-400">
+                  Termos de uso e política de privacidade.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('terms')}
+                  className="h-9 rounded-[3px] border border-white/15 text-xs text-zinc-200 hover:bg-white/10 cursor-pointer"
+                >
+                  Termos de Uso
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('privacy')}
+                  className="h-9 rounded-[3px] border border-white/15 text-xs text-zinc-200 hover:bg-white/10 cursor-pointer"
+                >
+                  Política de Privacidade
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -1139,6 +1166,12 @@ export const MobileProjectManager: React.FC<MobileProjectManagerProps> = ({
           onClose={() => setBmConverterOpen(false)}
         />
       )}
+
+      <LegalModal
+        open={legalDoc !== null}
+        initialDoc={legalDoc ?? 'terms'}
+        onClose={() => setLegalDoc(null)}
+      />
     </div>
   );
 };

@@ -198,7 +198,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     {
       id: 'init_1',
       level: 'info',
-      message: 'Pixel Engine iniciada.',
+      message: 'Pixel Studio Pictures iniciada.',
       timestamp: new Date().toTimeString().slice(0, 8),
       source: 'Engine',
     },
@@ -2103,7 +2103,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           <div className="flex items-center gap-2 pr-1">
             <PixelLogoMark className="w-4 h-4 text-white" />
             <span className="font-display text-xs font-bold tracking-wider text-white whitespace-nowrap">
-              PIXEL ENGINE
+              PIXEL STUDIO PICTURES
             </span>
           </div>
 
@@ -2507,7 +2507,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           </nav>
         </div>
 
-        {/* Center Zone: Pixel Engine Mode Switcher (Viewport / Game / Scripts) + 2D/3D */}
+        {/* Center Zone: Pixel Studio Pictures Mode Switcher (Viewport / Game / Scripts) + 2D/3D */}
         <div className="h-full flex items-center gap-3 shrink-0">
           <PixelTabBar
             variant="top"
@@ -3423,7 +3423,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           <div className="w-full max-w-md rounded-xl bg-[#0C0C10] border border-white/15 p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-base font-semibold text-white">
-                Atalhos da Pixel Engine
+                Atalhos da Pixel Studio Pictures
               </h2>
               <button
                 type="button"

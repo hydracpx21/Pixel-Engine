@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Pixel Engine APK
+    name: Build Pixel Studio Pictures APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -130,7 +130,7 @@ jobs:
           files: PixelEngine-${{ steps.ver.outputs.version }}.apk
           generate_release_notes: true
           body: |
-            Pixel Engine ${{ steps.ver.outputs.version }} — Android APK.
+            Pixel Studio Pictures ${{ steps.ver.outputs.version }} — Android APK.
 
             This build is debug-signed and installs directly on Android 8.0+ (API 26+).
             The app checks this release page from inside the APK to offer updates.

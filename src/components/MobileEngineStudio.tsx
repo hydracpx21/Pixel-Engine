@@ -217,7 +217,7 @@ export const MobileEngineStudio: React.FC<MobileEngineStudioProps> = ({
     {
       id: 'init_mob',
       level: 'info',
-      message: `Pixel Engine Mobile iniciada ("${initialProject.name}").`,
+      message: `Pixel Studio Pictures Mobile iniciada ("${initialProject.name}").`,
       timestamp: new Date().toTimeString().slice(0, 8),
       source: 'Engine',
     },

@@ -58,6 +58,7 @@ import {
 } from '../engine/appUpdates';
 import { APP_VERSION } from '../version';
 import { PixelSelect } from './PixelSelect';
+import { LegalDoc, LegalModal } from './LegalModal';
 
 interface ProjectManagerProps {
   projects: ProjectData[];
@@ -154,6 +155,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
   );
   const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(null);
   const [updateInfo, setUpdateInfo] = useState<EngineUpdateInfo | null>(null);
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
   useEffect(() => {
     if (!isNativeApp()) return;
@@ -334,7 +336,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
         <div className="flex items-center gap-2.5">
           <PixelLogoMark className="w-4 h-4 text-white" />
           <span className="font-display text-xs font-semibold text-zinc-200 tracking-tight">
-            Pixel Engine
+            Pixel Studio Pictures
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -389,7 +391,10 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   PIXEL
                 </div>
                 <div className="font-display font-bold text-sm tracking-wider text-white">
-                  ENGINE
+                  STUDIO
+                </div>
+                <div className="font-display font-bold text-[10px] tracking-[0.2em] text-zinc-400">
+                  PICTURES
                 </div>
               </div>
             </div>
@@ -496,7 +501,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 <HeroCastleBackdrop />
                 <div className="absolute inset-0 p-8 flex flex-col justify-center">
                   <h1 className="font-display text-4xl lg:text-5xl font-bold tracking-tight text-white">
-                    Pixel Engine
+                    Pixel Studio Pictures
                   </h1>
                   <p className="text-base text-zinc-200 mt-2">
                     Crie. Desenvolva. Jogue.
@@ -607,7 +612,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                       <p className="text-sm text-zinc-400">
                         {search
                           ? 'Tente outro termo de pesquisa ou limpe o filtro.'
-                          : 'Crie seu primeiro jogo 2D ou 3D na Pixel Engine ou importe um arquivo .pixelproj.json existente.'}
+                          : 'Crie seu primeiro jogo 2D ou 3D na Pixel Studio Pictures ou importe um arquivo .pixelproj.json existente.'}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
@@ -757,7 +762,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
             <section key="pc_sec_learn" className="px-tab-enter flex flex-col gap-6">
               <div>
                 <h2 className="font-display text-2xl font-bold text-white">
-                  Aprender Pixel Engine
+                  Aprender Pixel Studio Pictures
                 </h2>
                 <p className="text-sm text-zinc-400 mt-1">
                   Guias práticos para criação de cenas, física, escultura de terrenos e scripts em C# ou JavaScript.
@@ -925,10 +930,10 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 </div>
                 <div>
                   <h2 className="font-display text-2xl font-bold text-white">
-                    Pixel Engine
+                    Pixel Studio Pictures
                   </h2>
                   <p className="text-xs text-zinc-400">
-                    Motor completo para criação de jogos 2D e 3D em WebGL PBR
+                    Estúdio e motor completo para criação de jogos 2D e 3D em WebGL PBR
                   </p>
                 </div>
               </div>
@@ -939,6 +944,30 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                 <p>
                   Todos os projetos são persistidos localmente com organização res:// e exportáveis com scaffolds e pacotes nativos para Android, iOS, Windows, Linux e macOS.
                 </p>
+              </div>
+              <div className="p-5 rounded-xl bg-[#0C0C10] border border-white/12 flex flex-col gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Legal</h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Termos de uso e política de privacidade do aplicativo.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLegalDoc('terms')}
+                    className="h-8 px-3 rounded-[3px] bg-[#14141A] border border-white/15 text-xs text-zinc-200 hover:text-white hover:border-white/40 cursor-pointer"
+                  >
+                    Termos de Uso
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegalDoc('privacy')}
+                    className="h-8 px-3 rounded-[3px] bg-[#14141A] border border-white/15 text-xs text-zinc-200 hover:text-white hover:border-white/40 cursor-pointer"
+                  >
+                    Política de Privacidade
+                  </button>
+                </div>
               </div>
             </section>
           )}
@@ -1240,6 +1269,12 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
           onClose={() => setBmConverterOpen(false)}
         />
       )}
+
+      <LegalModal
+        open={legalDoc !== null}
+        initialDoc={legalDoc ?? 'terms'}
+        onClose={() => setLegalDoc(null)}
+      />
       </div>
     </div>
   );

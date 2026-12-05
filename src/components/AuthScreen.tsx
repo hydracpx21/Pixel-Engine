@@ -17,6 +17,7 @@ import {
   registerEngineUser,
 } from '../engine/authStorage';
 import { HeroCastleBackdrop, PixelLogoMark } from './ProjectArtwork';
+import { LegalDoc, LegalModal } from './LegalModal';
 
 interface AuthScreenProps {
   initialUser?: EngineUser | null;
@@ -40,6 +41,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -92,12 +94,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   return (
     <div className="h-[100dvh] w-full bg-[#050507] text-zinc-100 overflow-x-hidden overflow-y-auto lg:overflow-hidden pt-safe pb-safe">
       <div className="min-h-full lg:h-full w-full flex flex-col overflow-hidden">
-        {/* Top Window Chrome Bar matching Pixel Engine shell */}
+        {/* Top Window Chrome Bar matching Pixel Studio Pictures shell */}
         <header className="h-11 sm:h-10 px-4 bg-[#060608] border-b border-white/10 flex items-center justify-between gap-2 shrink-0 select-none">
           <div className="flex items-center gap-2.5 min-w-0">
             <PixelLogoMark className="w-4 h-4 text-white shrink-0" />
             <span className="font-display text-xs font-semibold text-zinc-200 tracking-tight truncate">
-              Pixel Engine
+              Pixel Studio Pictures
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -143,7 +145,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
               <div>
                 <div className="font-display text-sm font-bold tracking-[0.22em] text-white">
-                  PIXEL ENGINE
+                  PIXEL STUDIO PICTURES
                 </div>
                 <div className="text-xs text-zinc-400">
                   Estúdio Profissional 2D & 3D
@@ -187,7 +189,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </motion.div>
 
             <div className="relative z-10 flex items-center justify-between text-[11px] text-zinc-500 border-t border-white/10 pt-4">
-              <span>Pixel Engine Studio · Arquitetura Horizontal</span>
+              <span>Pixel Studio Pictures · Arquitetura Horizontal</span>
               <span className="font-mono-tabular">v2.4 · Forward+</span>
             </div>
           </section>
@@ -206,7 +208,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
                 <div>
                   <div className="font-display text-sm font-bold tracking-[0.18em] text-white">
-                    PIXEL ENGINE
+                    PIXEL STUDIO PICTURES
                   </div>
                   <div className="text-[11px] text-zinc-400">
                     Versão Mobile & PC · Forward+
@@ -381,7 +383,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     {submitting
                       ? 'Validando...'
                       : mode === 'login'
-                      ? 'Entrar na Pixel Engine'
+                      ? 'Entrar na Pixel Studio Pictures'
                       : 'Criar Conta e Entrar'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
@@ -404,10 +406,33 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   {mode === 'login' ? 'Fazer Cadastro' : 'Ir para Login'}
                 </button>
               </div>
+
+              <div className="flex items-center justify-center gap-3 text-[11px] text-zinc-500">
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('terms')}
+                  className="hover:text-zinc-200 hover:underline cursor-pointer"
+                >
+                  Termos de Uso
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('privacy')}
+                  className="hover:text-zinc-200 hover:underline cursor-pointer"
+                >
+                  Política de Privacidade
+                </button>
+              </div>
             </motion.div>
           </aside>
         </div>
       </div>
+      <LegalModal
+        open={legalDoc !== null}
+        initialDoc={legalDoc ?? 'terms'}
+        onClose={() => setLegalDoc(null)}
+      />
     </div>
   );
 };
