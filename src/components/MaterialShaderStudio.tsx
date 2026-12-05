@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PixelTabBar } from './PixelTabBar';
 import { PixelSelect } from './PixelSelect';
+import { PixelColorPicker } from './PixelColorPicker';
 import {
   MaterialAsset,
   ShaderPreset,
@@ -295,7 +296,7 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
         className={`${
           compact
             ? 'w-full border-b border-white/10 p-2 flex flex-col gap-2 shrink-0'
-            : 'w-56 border-r border-white/10 bg-[#09090C] flex flex-col shrink-0'
+            : 'w-44 sm:w-52 md:w-60 border-r border-white/10 bg-[#09090C] flex flex-col shrink-0'
         }`}
       >
         <div
@@ -533,34 +534,26 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                     <span className="text-[11px] text-zinc-400 block mb-1">
                       Albedo (Cor Base)
                     </span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={currentMaterial.color}
-                        onChange={(e) => updateCurrent({ color: e.target.value })}
-                        className="w-9 h-7 rounded bg-transparent border border-white/15 cursor-pointer"
-                      />
-                      <span className="font-mono-tabular text-[11px] text-zinc-200">
-                        {currentMaterial.color}
-                      </span>
-                    </div>
+                    <PixelColorPicker
+                      label="Cor Albedo"
+                      value={currentMaterial.color}
+                      showHex
+                      size="md"
+                      onChange={(hex) => updateCurrent({ color: hex })}
+                    />
                   </div>
 
                   <div>
                     <span className="text-[11px] text-zinc-400 block mb-1">
                       Emissive (Brilho)
                     </span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={currentMaterial.emissive || '#000000'}
-                        onChange={(e) => updateCurrent({ emissive: e.target.value })}
-                        className="w-9 h-7 rounded bg-transparent border border-white/15 cursor-pointer"
-                      />
-                      <span className="font-mono-tabular text-[11px] text-zinc-200">
-                        {currentMaterial.emissive}
-                      </span>
-                    </div>
+                    <PixelColorPicker
+                      label="Cor Emissiva"
+                      value={currentMaterial.emissive || '#000000'}
+                      showHex
+                      size="md"
+                      onChange={(hex) => updateCurrent({ emissive: hex })}
+                    />
                   </div>
 
                   <div className="flex flex-col justify-center gap-1.5">
@@ -926,23 +919,18 @@ export const MaterialShaderStudio: React.FC<MaterialShaderStudioProps> = ({
                       <span className="block text-[11px] text-zinc-400 mb-1">
                         Cor Secundária
                       </span>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={
-                            currentMaterial.shaderParams?.secondaryColor ||
-                            '#ffffff'
-                          }
-                          onChange={(e) =>
-                            updateShaderParam('secondaryColor', e.target.value)
-                          }
-                          className="w-8 h-6 rounded bg-transparent border border-white/15 cursor-pointer"
-                        />
-                        <span className="font-mono-tabular text-[10px] text-zinc-300">
-                          {currentMaterial.shaderParams?.secondaryColor ||
-                            '#ffffff'}
-                        </span>
-                      </div>
+                      <PixelColorPicker
+                        label="Cor Secundária"
+                        value={
+                          currentMaterial.shaderParams?.secondaryColor ||
+                          '#ffffff'
+                        }
+                        showHex
+                        size="sm"
+                        onChange={(hex) =>
+                          updateShaderParam('secondaryColor', hex)
+                        }
+                      />
                     </div>
                   </div>
                 </div>

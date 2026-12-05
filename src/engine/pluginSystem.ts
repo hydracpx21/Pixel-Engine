@@ -216,7 +216,7 @@ export function createPluginAsset(opts: {
   const scriptPath =
     opts.scriptPath || (language === 'javascript' ? 'plugin.js' : 'plugin.gd');
   const name = opts.name.trim() || 'Novo Plugin';
-  const description = opts.description?.trim() || 'Plugin EditorPlugin compatível com Godot 4.';
+  const description = opts.description?.trim() || 'Plugin EditorPlugin da Pixel Engine.';
   const author = opts.author?.trim() || 'Estúdio';
   const version = opts.version?.trim() || '1.0.0';
 
@@ -469,7 +469,7 @@ export async function importGodotPluginsFromFiles(
 
   if (imported.length === 0) {
     throw new Error(
-      'Selecione um arquivo .zip de addon Godot 4, uma pasta com plugin.cfg, ou um script .gd/.js.'
+      'Selecione um arquivo .zip de addon, uma pasta com plugin.cfg, ou um script .gd/.js.'
     );
   }
 
@@ -493,7 +493,7 @@ export async function downloadPluginAsGodotZip(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${plugin.slug}_godot4_addon.zip`;
+  a.download = `${plugin.slug}_addon.zip`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

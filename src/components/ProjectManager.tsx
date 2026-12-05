@@ -1,15 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   ChevronRight,
   Clock,
   Copy,
   Download,
-  FileCode2,
   FolderOpen,
   HardDrive,
   Home,
   Info,
   MoreVertical,
+  Play,
   Plus,
   Search,
   Settings,
@@ -47,7 +48,7 @@ import {
 } from './ProjectArtwork';
 import { ProjectSettingsPanel } from './ProjectSettingsPanel';
 import { GodotImportModal } from './GodotImportModal';
-import { NativeExportModal } from './NativeExportModal';
+import { BmConverterModal } from './BmConverterModal';
 import { EngineUser } from '../engine/authStorage';
 import { PixelSelect } from './PixelSelect';
 
@@ -56,6 +57,7 @@ interface ProjectManagerProps {
   currentUser?: EngineUser | null;
   onLogout?: () => void;
   onOpenProject: (project: ProjectData) => void;
+  onRunProject: (project: ProjectData) => void;
   onCreateProject: (project: ProjectData) => void;
   onUpdateProject: (project: ProjectData) => void;
   onDeleteProject: (id: string) => void;
@@ -125,6 +127,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
   currentUser,
   onLogout,
   onOpenProject,
+  onRunProject,
   onCreateProject,
   onUpdateProject,
   onDeleteProject,
@@ -137,9 +140,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [godotImportOpen, setGodotImportOpen] = useState(false);
-  const [exportTargetProject, setExportTargetProject] = useState<ProjectData | null>(
-    null
-  );
+  const [bmConverterOpen, setBmConverterOpen] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [settingsProjectId, setSettingsProjectId] = useState<string | null>(
     projects[0]?.id || null
@@ -391,7 +392,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => setSection(item.id)}
-                    className={`w-full h-10 px-3.5 rounded-lg flex items-center gap-3 text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`w-full h-10 px-3.5 rounded-lg flex items-center gap-3 text-sm transition-all duration-200 ease-out active:scale-[0.98] cursor-pointer whitespace-nowrap ${
                       active
                         ? 'bg-white text-[#070709] font-semibold'
                         : 'text-zinc-300 hover:bg-white/6 hover:text-white'
@@ -442,7 +443,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
         {/* Right Main Content */}
         <main className="flex-1 bg-[#09090C] overflow-y-auto p-6 lg:p-8 flex flex-col gap-6">
           {section === 'projects' && (
-            <>
+            <div key="pc_sec_projects" className="px-tab-enter flex flex-col gap-6">
               {/* Hero Banner Card */}
               <section className="relative h-52 rounded-xl overflow-hidden border border-white/15 bg-[#050507] shrink-0">
                 <HeroCastleBackdrop />
@@ -489,7 +490,17 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     className="h-10 px-4 rounded-lg bg-[#0D0D11] border border-white/15 text-sm font-medium text-zinc-200 hover:border-white/35 hover:text-white transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />
-                    Importar Projeto (Godot 4 / ZIP / JSON)
+                    Importar (Godot 4 / .bm / ZIP)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setBmConverterOpen(true)}
+                    className="h-10 px-4 rounded-lg bg-[#0D0D11] border border-white/15 text-sm font-medium text-zinc-200 hover:border-white/35 hover:text-white transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    title="Converter pacotes .bm e projetos Godot 4 (.godot / .tscn / .tres)"
+                  >
+                    <ArrowLeftRight className="w-4 h-4" />
+                    .bm ↔ .godot
                   </button>
                 </div>
 
@@ -558,7 +569,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                         onClick={() => setGodotImportOpen(true)}
                         className="h-10 px-4 rounded-lg bg-[#141419] border border-white/15 text-sm text-zinc-200 hover:text-white hover:border-white/35 cursor-pointer whitespace-nowrap"
                       >
-                        Importar Godot / ZIP / JSON
+                        Importar ZIP / JSON / Cena
                       </button>
                       <button
                         type="button"
@@ -575,10 +586,22 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                       <div
                         key={proj.id}
                         onClick={() => onOpenProject(proj)}
-                        className="group relative rounded-xl bg-[#0C0C10] border border-white/12 hover:border-white/40 transition-colors cursor-pointer flex flex-col overflow-visible"
+                        className="group relative rounded-xl bg-[#0C0C10] border border-white/12 hover:border-white/40 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col overflow-visible"
                       >
-                        <div className="aspect-video w-full overflow-hidden rounded-t-[11px] bg-[#070709] border-b border-white/10">
+                        <div className="relative aspect-video w-full overflow-hidden rounded-t-[11px] bg-[#070709] border-b border-white/10">
                           <ProjectCardArtwork template={proj.template} />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onRunProject(proj);
+                            }}
+                            title="Executar jogo"
+                            className="absolute bottom-2 right-2 h-7 px-2.5 rounded-md bg-black/75 hover:bg-emerald-500 hover:text-[#050507] text-white border border-white/20 text-[11px] font-semibold inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200 backdrop-blur-sm cursor-pointer"
+                          >
+                            <Play className="w-3 h-3" />
+                            Executar
+                          </button>
                         </div>
 
                         <div className="p-3.5 flex items-start justify-between gap-2">
@@ -618,6 +641,17 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                   type="button"
                                   onClick={() => {
                                     setOpenMenuId(null);
+                                    onRunProject(proj);
+                                  }}
+                                  className="w-full px-3 py-2 text-left text-emerald-300 hover:bg-emerald-500 hover:text-[#050507] flex items-center gap-2 font-semibold cursor-pointer"
+                                >
+                                  <Play className="w-3.5 h-3.5" />
+                                  Executar Jogo
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
                                     setSettingsProjectId(proj.id);
                                     setSection('settings');
                                   }}
@@ -648,17 +682,6 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                                   <Download className="w-3.5 h-3.5" />
                                   Salvar .pixelproj.json
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenMenuId(null);
-                                    setExportTargetProject(proj);
-                                  }}
-                                  className="w-full px-3 py-2 text-left text-zinc-200 hover:bg-white hover:text-[#070709] flex items-center gap-2 cursor-pointer"
-                                >
-                                  <FileCode2 className="w-3.5 h-3.5" />
-                                  Exportar Build Nativa...
-                                </button>
                                 <div className="my-1 border-t border-white/10" />
                                 <button
                                   type="button"
@@ -680,11 +703,11 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   </div>
                 )}
               </section>
-            </>
+            </div>
           )}
 
           {section === 'learn' && (
-            <section className="flex flex-col gap-6">
+            <section key="pc_sec_learn" className="px-tab-enter flex flex-col gap-6">
               <div>
                 <h2 className="font-display text-2xl font-bold text-white">
                   Aprender Pixel Engine
@@ -736,14 +759,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
           )}
 
           {section === 'settings' && (
-            <section className="flex flex-col gap-5 flex-1 min-h-0">
+            <section key="pc_sec_settings" className="px-tab-enter flex flex-col gap-5 flex-1 min-h-0">
               <div className="flex flex-row items-center justify-between gap-4 shrink-0">
                 <div>
                   <h2 className="font-display text-2xl font-bold text-white">
                     Configurações do Projeto
                   </h2>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Defina o local de salvamento no disco, renderizador WebGL, física, mapeamento de teclas e build de exportação.
+                    Defina o local de salvamento no disco, renderizador WebGL, física, plugins e mapeamento de teclas.
                   </p>
                 </div>
 
@@ -822,6 +845,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                     project={selectedConfigProject}
                     onUpdateProject={onUpdateProject}
                     onSaveProjectNow={onUpdateProject}
+                    hideExport
                   />
                 </div>
               ) : (
@@ -847,7 +871,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
           )}
 
           {section === 'about' && (
-            <section className="flex flex-col gap-5 max-w-2xl">
+            <section key="pc_sec_about" className="px-tab-enter flex flex-col gap-5 max-w-2xl">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-white text-[#070709] flex items-center justify-center">
                   <PixelLogoMark className="w-8 h-8" />
@@ -863,10 +887,10 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
               </div>
               <div className="p-6 rounded-xl bg-[#0C0C10] border border-white/12 text-sm text-zinc-300 leading-relaxed flex flex-col gap-3">
                 <p>
-                  Desenvolvida com arquitetura modular de cena, esqueletos humanoides com rigging, AnimationPlayer e AnimationTree no padrão Godot 4, física AABB/Esfera/Cápsula com raycast e triggers, mundos gigantes por chunks (LOD0/1/2), shaders GLSL customizáveis, água animada e compilador integrado para C# e JavaScript.
+                  Desenvolvida com arquitetura modular de cena, esqueletos humanoides com rigging, AnimationPlayer e AnimationTree profissionais, física AABB/Esfera/Cápsula com raycast e triggers, mundos gigantes por chunks (LOD0/1/2), programação visual por nós (Blueprints), shaders GLSL customizáveis, água animada e compilador integrado para C# e JavaScript.
                 </p>
                 <p>
-                  Todos os projetos são persistidos localmente com organização res:// compatível com fluxo Godot 4 e exportáveis com scaffolds e pacotes nativos para Android, iOS, Windows, Linux e macOS.
+                  Todos os projetos são persistidos localmente com organização res:// e exportáveis com scaffolds e pacotes nativos para Android, iOS, Windows, Linux e macOS.
                 </p>
               </div>
             </section>
@@ -876,8 +900,8 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
 
       {/* New Project Modal */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-[#0C0C10] border border-white/15 rounded-xl overflow-hidden shadow-2xl">
+        <div className="px-modal-backdrop fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="px-modal-enter w-full max-w-2xl bg-[#0C0C10] border border-white/15 rounded-xl overflow-hidden shadow-2xl">
             <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
               <h2 className="font-display text-base font-semibold text-white">
                 Criar Novo Projeto
@@ -1106,19 +1130,52 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
             } else {
               const proj = buildNewProject({
                 name: res.scenes[0]?.name || 'Projeto Importado',
-                description: 'Importado via pipeline Godot 4',
+                description: 'Projeto importado via pipeline res://',
                 dimension: '3D',
                 template: 'empty',
               });
+              const extraMats = res.extraMaterials || [];
+              const mergedMats = [
+                ...proj.materials,
+                ...extraMats.filter((nm) => !proj.materials.some((pm) => pm.id === nm.id)),
+              ];
+              let scenes = res.scenes.length > 0 ? res.scenes : proj.scenes;
+              if (res.scenes.length === 0 && res.models.length > 0) {
+                const defaultMatId = mergedMats[0]?.id || 'mat_arctic_white';
+                const spawned = res.models.slice(0, 24).map((m, i) => ({
+                  id: `obj_imp_${Date.now()}_${i}`,
+                  name: m.name.replace(/\.[^.]+$/, ''),
+                  parentId: null,
+                  active: true,
+                  tag: 'Untagged',
+                  transform: {
+                    position: { x: i * 3, y: 0, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0 },
+                    scale: { x: 1, y: 1, z: 1 },
+                  },
+                  mesh: {
+                    geometry: 'imported_model' as const,
+                    modelId: m.id,
+                    materialId: defaultMatId,
+                    castShadow: true,
+                    receiveShadow: true,
+                    useModelMaterials: true,
+                    normalizeScale: true,
+                    importScale: 1,
+                  },
+                }));
+                scenes = [{ ...proj.scenes[0], objects: [...proj.scenes[0].objects, ...spawned] }];
+              }
               const merged: ProjectData = {
                 ...proj,
-                scenes: res.scenes.length > 0 ? res.scenes : proj.scenes,
-                activeSceneId:
-                  res.scenes.length > 0 ? res.scenes[0].id : proj.activeSceneId,
+                scenes,
+                activeSceneId: scenes[0].id,
+                materials: mergedMats,
                 models: [...(proj.models || []), ...res.models],
                 textures: [...(proj.textures || []), ...res.textures],
                 animations: [...(proj.animations || []), ...res.animations],
                 scripts: [...proj.scripts, ...res.scripts],
+                projectFiles: res.projectFiles || [],
               };
               onImportProject(merged);
             }
@@ -1126,11 +1183,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
         />
       )}
 
-      {exportTargetProject && (
-        <NativeExportModal
-          project={exportTargetProject}
-          onUpdateProject={onUpdateProject}
-          onClose={() => setExportTargetProject(null)}
+      {bmConverterOpen && (
+        <BmConverterModal
+          activeProject={projects[0] || null}
+          onImportConvertedProject={(proj) => {
+            onImportProject(proj);
+            setBmConverterOpen(false);
+          }}
+          onClose={() => setBmConverterOpen(false)}
         />
       )}
       </div>

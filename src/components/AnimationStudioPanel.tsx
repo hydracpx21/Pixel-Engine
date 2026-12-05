@@ -1663,7 +1663,7 @@ export const AnimationStudioPanel: React.FC<AnimationStudioPanelProps> = ({
                 <>
                   <div>
                     <span className="text-[10px] text-zinc-400 block mb-1">
-                      Tree Root Node (Godot 4)
+                      Tree Root Node
                     </span>
                     <PixelSelect
                       value={activeObj.animationTree.rootType}

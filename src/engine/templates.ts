@@ -12,14 +12,14 @@ import { createDefaultHumanoidClips } from './skeletalAnimation';
 import { createDefaultBlueprintAsset } from './blueprintRuntime';
 
 export const DEFAULT_ENVIRONMENT: EnvironmentSettings = {
-  skyPreset: 'studio',
-  sunElevation: 42,
-  sunAzimuth: 135,
+  skyPreset: 'day',
+  sunElevation: 48,
+  sunAzimuth: 138,
   fogEnabled: false,
-  fogDensity: 0.008,
-  fogColor: '#090a0e',
-  ambientIntensity: 0.7,
-  exposure: 1.05,
+  fogDensity: 0.001,
+  fogColor: '#d8e9f8',
+  ambientIntensity: 0.98,
+  exposure: 1.08,
   shadowsEnabled: true,
   gridVisible: true,
 };
@@ -323,6 +323,22 @@ export function createDefaultMaterials(): MaterialAsset[] {
       resourcePath: 'res://materials/ceramic_white.mat.json',
     },
     {
+      id: 'mat_light_gray_floor',
+      name: 'Light Gray Floor',
+      color: '#cfd5de',
+      roughness: 0.88,
+      metalness: 0.03,
+      emissive: '#000000',
+      emissiveIntensity: 0,
+      opacity: 1,
+      clearcoat: 0,
+      wireframe: false,
+      shaderPreset: 'standard',
+      vertexShader: DEFAULT_VERTEX_SHADER,
+      fragmentShader: DEFAULT_FRAGMENT_SHADER,
+      resourcePath: 'res://materials/light_gray_floor.mat.json',
+    },
+    {
       id: 'mat_obsidian_metal',
       name: 'Obsidian Alloy',
       color: '#4b5563',
@@ -536,14 +552,14 @@ export function createTemplateObjects(
   dimension: DimensionMode
 ): { objects: GameObject[]; environment: EnvironmentSettings } {
   const baseEnv: EnvironmentSettings = {
-    skyPreset: 'studio',
-    sunElevation: 42,
-    sunAzimuth: 135,
+    skyPreset: 'day',
+    sunElevation: 48,
+    sunAzimuth: 138,
     fogEnabled: false,
-    fogDensity: 0.008,
-    fogColor: '#090a0e',
-    ambientIntensity: 0.7,
-    exposure: 1.05,
+    fogDensity: 0.001,
+    fogColor: '#d8e9f8',
+    ambientIntensity: 0.98,
+    exposure: 1.08,
     shadowsEnabled: true,
     gridVisible: true,
   };
@@ -605,7 +621,7 @@ export function createTemplateObjects(
           },
           mesh: {
             geometry: 'box',
-            materialId: 'mat_obsidian_metal',
+            materialId: 'mat_light_gray_floor',
             castShadow: false,
             receiveShadow: true,
           },
@@ -904,7 +920,7 @@ export function createTemplateObjects(
           },
           mesh: {
             geometry: 'box',
-            materialId: 'mat_obsidian_metal',
+            materialId: 'mat_light_gray_floor',
             castShadow: false,
             receiveShadow: true,
           },

@@ -480,6 +480,57 @@ export function buildCompositeGeometryNode(
     return group;
   }
 
+  if (kind === 'composite_car') {
+    const darkMat = new THREE.MeshStandardMaterial({ color: '#1f232a', roughness: 0.78, metalness: 0.1 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: '#1c2a3a', roughness: 0.1, metalness: 0.25, transparent: true, opacity: 0.82 });
+    const chassis = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.56, 4.5), primaryMaterial));
+    chassis.position.set(0, 0.62, 0);
+    const cabin = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.56, 2.24), primaryMaterial));
+    cabin.position.set(0, 1.18, 0.14);
+    const windows = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.4, 1.92), glassMat);
+    windows.position.set(0, 1.16, 0.14);
+    group.add(chassis, cabin, windows);
+    const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 18);
+    wheelGeo.rotateZ(Math.PI / 2);
+    for (const [wx, wz] of [[-0.84, -1.36], [0.84, -1.36], [-0.84, 1.36], [0.84, 1.36]]) {
+      const w = applyShadow(new THREE.Mesh(wheelGeo, darkMat));
+      w.position.set(wx, 0.34, wz);
+      group.add(w);
+    }
+    return group;
+  }
+
+  if (kind === 'composite_door') {
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#4a3728', roughness: 0.72, metalness: 0.08 });
+    const handleMat = new THREE.MeshStandardMaterial({ color: '#d4d4d8', roughness: 0.2, metalness: 0.88 });
+    const leaf = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.14, 0.05), primaryMaterial));
+    leaf.position.set(0, 1.07, 0);
+    const fl = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 0.14), frameMat));
+    fl.position.set(-0.48, 1.1, 0);
+    const fr = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 0.14), frameMat));
+    fr.position.set(0.48, 1.1, 0);
+    const ft = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.06, 0.14), frameMat));
+    ft.position.set(0, 2.17, 0);
+    const handle = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.03, 0.14), handleMat));
+    handle.position.set(0.33, 1.02, 0);
+    group.add(leaf, fl, fr, ft, handle);
+    return group;
+  }
+
+  if (kind === 'composite_stairs') {
+    const stepCount = 10;
+    const stepH = 0.18;
+    const stepD = 0.28;
+    const totalD = stepCount * stepD;
+    for (let i = 0; i < stepCount; i++) {
+      const h = (i + 1) * stepH;
+      const step = applyShadow(new THREE.Mesh(new THREE.BoxGeometry(1.2, h, stepD), primaryMaterial));
+      step.position.set(0, h * 0.5, -totalD * 0.5 + (i + 0.5) * stepD);
+      group.add(step);
+    }
+    return group;
+  }
+
   if (kind === 'sprite2d') {
     const plane = applyShadow(
       new THREE.Mesh(new THREE.PlaneGeometry(1, 1), primaryMaterial)

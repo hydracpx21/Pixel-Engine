@@ -115,3 +115,83 @@ export function useAutoFullscreen(): void {
     };
   }, []);
 }
+
+/**
+ * Attempts to enter fullscreen and lock screen orientation to landscape on mobile browsers.
+ */
+export async function requestLandscapeOrientation(): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+  try {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+    };
+    if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
+      if (el.requestFullscreen) {
+        await el.requestFullscreen().catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        await Promise.resolve(el.webkitRequestFullscreen()).catch(() => {});
+      }
+    }
+    const orientation = screen.orientation as ScreenOrientation & {
+      lock?: (orientation: string) => Promise<void>;
+    };
+    if (orientation && typeof orientation.lock === 'function') {
+      await orientation.lock('landscape');
+      return true;
+    }
+  } catch {
+    // Some browsers (e.g. iOS Safari or non-fullscreen iframe) disallow programmatic lock
+  }
+  return false;
+}
+
+/**
+ * Tracks whether the viewport is portrait on mobile devices and attempts
+ * to lock orientation to landscape automatically and on first user interaction.
+ */
+export function useMobileLandscapeLock(platformMode: EnginePlatformMode): boolean {
+  const [isPortrait, setIsPortrait] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || platformMode !== 'mobile') return false;
+    return window.innerHeight > window.innerWidth;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || platformMode !== 'mobile') {
+      setIsPortrait(false);
+      return;
+    }
+
+    const update = () => {
+      setIsPortrait(window.innerHeight > window.innerWidth);
+    };
+    update();
+
+    void requestLandscapeOrientation();
+
+    const onGesture = () => {
+      void requestLandscapeOrientation();
+    };
+
+    window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    screen.orientation?.addEventListener?.('change', update);
+    window.addEventListener('touchend', onGesture, { passive: true, once: true });
+    window.addEventListener('pointerdown', onGesture, { passive: true, once: true });
+
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', update);
+      screen.orientation?.removeEventListener?.('change', update);
+      window.removeEventListener('touchend', onGesture);
+      window.removeEventListener('pointerdown', onGesture);
+    };
+  }, [platformMode]);
+
+  return isPortrait;
+}
+

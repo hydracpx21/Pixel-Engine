@@ -54,6 +54,7 @@ import { PixelLogoMark } from './ProjectArtwork';
 import { ProjectSettingsPanel, SettingsCategory } from './ProjectSettingsPanel';
 import { AnimationStudioPanel } from './AnimationStudioPanel';
 import { GodotImportModal } from './GodotImportModal';
+import { BmConverterModal } from './BmConverterModal';
 import { NativeExportModal } from './NativeExportModal';
 import { MaterialShaderStudio } from './MaterialShaderStudio';
 import { BlueprintGraphEditor } from './BlueprintGraphEditor';
@@ -75,9 +76,21 @@ import {
   DEFAULT_VERTEX_SHADER,
   createTemplateObjects,
 } from '../engine/templates';
-import { compileScriptAsset, transpileCSharpToJS } from '../engine/csharpTranspiler';
+import {
+  compileScriptAsset,
+  transpileCSharpToJS,
+  transpileGDScriptToJS,
+} from '../engine/csharpTranspiler';
+import {
+  downloadProjectAsBm,
+  downloadProjectAsGodotZip,
+} from '../engine/bmFormat';
 import { createDefaultBlueprintAsset } from '../engine/blueprintRuntime';
-import { importModelFileWithMeta, importTextureFile } from '../engine/modelLoader';
+import {
+  ACCEPTED_MODEL_IMPORT_EXTENSIONS,
+  importModelPackageFiles,
+  importTextureFile,
+} from '../engine/modelLoader';
 import { createDefaultWorldPartition } from '../engine/worldStreaming';
 import {
   downloadProjectJson,
@@ -114,14 +127,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
   const [undoStack, setUndoStack] = useState<ProjectData[]>([]);
   const [redoStack, setRedoStack] = useState<ProjectData[]>([]);
 
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initialProject.scenes[0]?.objects.find((o) => o.tag === 'Player')?.id ||
-      initialProject.scenes[0]?.objects.find(
-        (o) => o.mesh && o.tag !== 'Ground'
-      )?.id ||
-      initialProject.scenes[0]?.objects[0]?.id ||
-      null
-  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [centerTab, setCenterTab] = useState<CenterWorkspaceTab>('viewport');
@@ -143,6 +149,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
   const [dragOverSide, setDragOverSide] = useState<'left' | 'right' | 'bottom' | null>(
     null
   );
+  const [bottomDockHeight, setBottomDockHeight] = useState<number>(280);
 
   const [showColliders, setShowColliders] = useState(false);
 
@@ -164,6 +171,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     teardowns: [],
   });
   const [godotImportOpen, setGodotImportOpen] = useState(false);
+  const [bmConverterOpen, setBmConverterOpen] = useState(false);
   const [nativeExportOpen, setNativeExportOpen] = useState(false);
   const toolbarModelInputRef = useRef<HTMLInputElement>(null);
   const toolbarTextureInputRef = useRef<HTMLInputElement>(null);
@@ -671,7 +679,45 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
   const handleAddEntity = useCallback(
     (preset: AddEntityPreset) => {
       const id = `obj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const defaultMatId = project.materials[0]?.id || 'mat_obsidian_metal';
+      const pristineBase = project.materials.find(
+        (m) => m.id === 'mat_arctic_white' && m.color.toLowerCase() === '#d8d8dd'
+      );
+      const needsFreshNeutralMat =
+        !pristineBase &&
+        preset !== 'empty' &&
+        preset !== 'point_light' &&
+        preset !== 'dir_light' &&
+        preset !== 'spot_light' &&
+        preset !== 'camera' &&
+        preset !== 'terrain' &&
+        preset !== 'world_terrain' &&
+        preset !== 'water' &&
+        preset !== 'vegetation';
+      const freshNeutralMat: MaterialAsset | null = needsFreshNeutralMat
+        ? {
+            id: `mat_inst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: 'Default PBR',
+            color: '#d8dce3',
+            roughness: 0.42,
+            metalness: 0.08,
+            emissive: '#000000',
+            emissiveIntensity: 0,
+            opacity: 1,
+            clearcoat: 0.15,
+            wireframe: false,
+            doubleSided: false,
+            envMapIntensity: 1,
+            uvRepeat: { x: 1, y: 1 },
+            shaderPreset: 'standard',
+            vertexShader: DEFAULT_VERTEX_SHADER,
+            fragmentShader: DEFAULT_FRAGMENT_SHADER,
+          }
+        : null;
+      const defaultMatId =
+        pristineBase?.id ||
+        freshNeutralMat?.id ||
+        project.materials[0]?.id ||
+        'mat_obsidian_metal';
       const base: GameObject = {
         id,
         name: 'GameObject',
@@ -831,7 +877,10 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           capsule: 'Capsule',
           torus: 'Torus',
           plane: 'Plane',
-          composite_character: 'Player',
+          composite_character: 'Player (1.80m)',
+          composite_car: 'Carro (4.50m)',
+          composite_door: 'Porta (2.20m)',
+          composite_stairs: 'Escada (0.18m)',
           composite_crate: 'Supply Crate',
           composite_crystal: 'Crystal',
           composite_tree: 'Pine Tree',
@@ -839,15 +888,43 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           imported_model: 'Modelo 3D',
         };
         base.name = labels[preset];
+        if (
+          preset === 'composite_car' ||
+          preset === 'composite_door' ||
+          preset === 'composite_stairs' ||
+          preset === 'composite_tree'
+        ) {
+          base.transform.position = {
+            x: base.transform.position.x,
+            y: 0,
+            z: base.transform.position.z,
+          };
+        } else if (preset === 'composite_character') {
+          base.transform.position = {
+            x: base.transform.position.x,
+            y: 0.9,
+            z: base.transform.position.z,
+          };
+        }
         base.mesh = {
           geometry: preset,
           materialId: defaultMatId,
           castShadow: true,
           receiveShadow: true,
         };
+        const colliderSize =
+          preset === 'composite_car'
+            ? { x: 1.84, y: 1.46, z: 4.5 }
+            : preset === 'composite_door'
+              ? { x: 1.02, y: 2.2, z: 0.14 }
+              : preset === 'composite_stairs'
+                ? { x: 1.2, y: 1.8, z: 2.8 }
+                : preset === 'composite_character'
+                  ? { x: 0.65, y: 1.8, z: 0.65 }
+                  : { x: 1, y: 1, z: 1 };
         base.collider = {
           shape: preset === 'sphere' ? 'sphere' : preset === 'capsule' ? 'capsule' : 'box',
-          size: { x: 1, y: preset === 'composite_character' ? 1.8 : 1, z: 1 },
+          size: colliderSize,
           radius: 0.5,
           height: 1.8,
           isTrigger: false,
@@ -857,10 +934,23 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
         };
       }
 
-      updateActiveScene((sc) => ({
-        ...sc,
-        objects: [...sc.objects, base],
-      }));
+      if (freshNeutralMat) {
+        freshNeutralMat.name = `${base.name} Material`;
+        commitProjectMutation((prev) => ({
+          ...prev,
+          materials: [...prev.materials, freshNeutralMat],
+          scenes: prev.scenes.map((sc) =>
+            sc.id === prev.activeSceneId
+              ? { ...sc, objects: [...sc.objects, base] }
+              : sc
+          ),
+        }));
+      } else {
+        updateActiveScene((sc) => ({
+          ...sc,
+          objects: [...sc.objects, base],
+        }));
+      }
       setSelectedId(id);
       pushLog({
         level: 'info',
@@ -876,8 +966,9 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       const model = (project.models || []).find((m) => m.id === modelId);
       if (!model) return;
       const id = `obj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const defaultMatId = project.materials[0]?.id || 'mat_obsidian_metal';
+      const defaultMatId = model.primaryMaterialId || project.materials[0]?.id || 'mat_obsidian_metal';
       const cleanName = model.name.replace(/\.[^/.]+$/, '');
+      const dims = model.metricBoundsSize || { x: 1.8, y: 1.8, z: 1.8 };
       const entity: GameObject = {
         id,
         name: cleanName || model.name,
@@ -885,7 +976,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
         active: true,
         tag: 'Model3D',
         transform: {
-          position: { x: 0, y: 1, z: 0 },
+          position: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0 },
           scale: { x: 1, y: 1, z: 1 },
         },
@@ -893,16 +984,24 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           geometry: 'imported_model',
           modelId: model.id,
           materialId: defaultMatId,
+          subMeshMaterials: model.defaultSubMeshMaterialIds
+            ? { ...model.defaultSubMeshMaterialIds }
+            : undefined,
           castShadow: true,
           receiveShadow: true,
           useModelMaterials: true,
           normalizeScale: true,
+          metricPreset: 'auto',
           uvScale: 1,
         },
         collider: {
-          shape: 'box',
-          size: { x: 2, y: 2, z: 2 },
-          radius: 1,
+          shape: 'mesh_bounds',
+          size: {
+            x: Math.max(0.1, dims.x),
+            y: Math.max(0.1, dims.y),
+            z: Math.max(0.1, dims.z),
+          },
+          radius: Math.max(0.25, Math.max(dims.x, dims.z) * 0.5),
           isTrigger: false,
         },
       };
@@ -912,9 +1011,10 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
       }));
       setSelectedId(id);
       setCenterTab('viewport');
+      setFocusTrigger((c) => c + 1);
       pushLog({
         level: 'info',
-        message: `Modelo "${model.name}" (${model.format.toUpperCase()} · ${model.triangleCount.toLocaleString('pt-BR')} tris) adicionado à cena.`,
+        message: `Modelo "${model.name}" (${model.format.toUpperCase()} · ${dims.x.toFixed(2)}×${dims.y.toFixed(2)}×${dims.z.toFixed(2)}m · ${model.triangleCount.toLocaleString('pt-BR')} tris) adicionado à cena.`,
         source: 'Models',
       });
     },
@@ -923,82 +1023,146 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
 
   const handleImportModelFiles = useCallback(
     async (files: FileList, attachToSelected = false) => {
-      const defaultMatId = project.materials[0]?.id || 'mat_obsidian_metal';
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        try {
-          const { model: imported, extractedClips } = await importModelFileWithMeta(file);
-          const cleanName = imported.name.replace(/\.[^/.]+$/, '');
-          const hasRig = (imported.boneNames?.length || 0) > 0 || extractedClips.length > 0;
+      try {
+        const pkg = await importModelPackageFiles(files, {
+          existingTextures: project.textures || [],
+        });
 
-          commitProjectMutation((prev) => {
-            const nextModels = [...(prev.models || []), imported];
-            const nextAnimations = [...(prev.animations || []), ...extractedClips];
-            let nextSelectedId = selectedId;
+        for (const w of pkg.warnings) {
+          pushLog({ level: 'warn', message: w, source: 'Importer' });
+        }
 
-            const updatedScenes = prev.scenes.map((sc) => {
-              if (sc.id !== prev.activeSceneId) return sc;
+        if (pkg.models.length === 0) {
+          if (pkg.textures.length > 0) {
+            commitProjectMutation((prev) => {
+              const existingIds = new Set((prev.textures || []).map((t) => t.id));
+              const addedTex = pkg.textures.filter((t) => !existingIds.has(t.id));
+              return {
+                ...prev,
+                textures: [...(prev.textures || []), ...addedTex],
+              };
+            });
+            pushLog({
+              level: 'info',
+              message: `${pkg.textures.length} textura(s) extraída(s) e adicionada(s) ao projeto.`,
+              source: 'Importer',
+            });
+          } else {
+            pushLog({
+              level: 'warn',
+              message: 'Nenhum modelo 3D válido (.glb, .gltf, .fbx, .obj ou .zip) encontrado nos arquivos selecionados.',
+              source: 'Importer',
+            });
+          }
+          return;
+        }
 
-              if (attachToSelected && selectedId) {
-                return {
-                  ...sc,
-                  objects: sc.objects.map((o) =>
-                    o.id === selectedId
-                      ? {
-                          ...o,
-                          mesh: {
-                            ...(o.mesh || {
-                              materialId: defaultMatId,
-                              castShadow: true,
-                              receiveShadow: true,
-                            }),
-                            geometry: 'imported_model' as const,
-                            modelId: imported.id,
-                            useModelMaterials: true,
-                            normalizeScale: true,
-                            uvScale: o.mesh?.uvScale ?? 1,
-                          },
-                          ...(hasRig && !o.skeletonRig
-                            ? {
-                                skeletonRig: {
-                                  enabled: true,
-                                  rigType: 'imported' as const,
-                                  showSkeleton: false,
-                                  activeClipId: extractedClips[0]?.id,
-                                  playing: true,
-                                  loop: true,
-                                  speed: 1,
-                                  bonePoses: {},
-                                },
-                              }
-                            : {}),
-                        }
-                      : o
-                  ),
-                };
-              }
+        let focusTargetId: string | null = null;
+        const baseFallbackMatId = project.materials[0]?.id || 'mat_obsidian_metal';
 
-              const newObjId = `obj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-              nextSelectedId = newObjId;
-              const spawned: GameObject = {
+        commitProjectMutation((prev) => {
+          const existingTexIds = new Set((prev.textures || []).map((t) => t.id));
+          const existingMatIds = new Set(prev.materials.map((m) => m.id));
+          const addedTextures = pkg.textures.filter((t) => !existingTexIds.has(t.id));
+          const addedMaterials = pkg.materials.filter((m) => !existingMatIds.has(m.id));
+          const nextModels = [...(prev.models || []), ...pkg.models];
+          const nextTextures = [...(prev.textures || []), ...addedTextures];
+          const nextMaterials = [...prev.materials, ...addedMaterials];
+          const nextAnimations = [...(prev.animations || []), ...pkg.animations];
+
+          const updatedScenes = prev.scenes.map((sc) => {
+            if (sc.id !== prev.activeSceneId) return sc;
+
+            if (attachToSelected && selectedId && pkg.spawnInfos.length === 1) {
+              const first = pkg.spawnInfos[0].model;
+              const hasRig = (first.boneNames?.length || 0) > 0 || pkg.animations.length > 0;
+              focusTargetId = selectedId;
+              return {
+                ...sc,
+                objects: sc.objects.map((o) =>
+                  o.id === selectedId
+                    ? {
+                        ...o,
+                        mesh: {
+                          ...(o.mesh || {
+                            materialId: first.primaryMaterialId || baseFallbackMatId,
+                            castShadow: true,
+                            receiveShadow: true,
+                          }),
+                          geometry: 'imported_model' as const,
+                          modelId: first.id,
+                          materialId: first.primaryMaterialId || o.mesh?.materialId || baseFallbackMatId,
+                          subMeshMaterials: first.defaultSubMeshMaterialIds
+                            ? { ...first.defaultSubMeshMaterialIds }
+                            : undefined,
+                          useModelMaterials: true,
+                          normalizeScale: true,
+                          metricPreset: 'auto' as const,
+                          uvScale: o.mesh?.uvScale ?? 1,
+                        },
+                        ...(hasRig && !o.skeletonRig
+                          ? {
+                              skeletonRig: {
+                                enabled: true,
+                                rigType: 'imported' as const,
+                                showSkeleton: false,
+                                activeClipId: pkg.animations[0]?.id,
+                                playing: true,
+                                loop: true,
+                                speed: 1,
+                                bonePoses: {},
+                              },
+                            }
+                          : {}),
+                      }
+                    : o
+                ),
+              };
+            }
+
+            // Spawn grounded at y = 0 with metric spacing when importing multiple models
+            const widths = pkg.spawnInfos.map((info) => Math.max(1.2, info.boundsSize.x));
+            const gap = 1.4;
+            const totalW =
+              widths.reduce((acc, w) => acc + w, 0) + gap * Math.max(0, widths.length - 1);
+            let cursorX = -totalW * 0.5;
+            const spawnedObjects: GameObject[] = [];
+
+            for (let i = 0; i < pkg.spawnInfos.length; i++) {
+              const info = pkg.spawnInfos[i];
+              const imported = info.model;
+              const w = widths[i];
+              const posX = pkg.spawnInfos.length === 1 ? 0 : cursorX + w * 0.5;
+              cursorX += w + gap;
+
+              const cleanName = imported.name.replace(/\.[^/.]+$/, '');
+              const hasRig = (imported.boneNames?.length || 0) > 0;
+              const newObjId = `obj_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`;
+              if (!focusTargetId) focusTargetId = newObjId;
+
+              spawnedObjects.push({
                 id: newObjId,
                 name: cleanName || imported.name,
                 parentId: null,
                 active: true,
                 tag: 'Model3D',
                 transform: {
-                  position: { x: 0, y: 1, z: 0 },
+                  position: { x: Number(posX.toFixed(2)), y: 0, z: 0 },
                   rotation: { x: 0, y: 0, z: 0 },
                   scale: { x: 1, y: 1, z: 1 },
                 },
                 mesh: {
                   geometry: 'imported_model',
                   modelId: imported.id,
-                  materialId: defaultMatId,
+                  materialId: imported.primaryMaterialId || baseFallbackMatId,
+                  subMeshMaterials: imported.defaultSubMeshMaterialIds
+                    ? { ...imported.defaultSubMeshMaterialIds }
+                    : undefined,
                   castShadow: true,
                   receiveShadow: true,
                   useModelMaterials: true,
                   normalizeScale: true,
+                  metricPreset: 'auto',
                   uvScale: 1,
                 },
                 ...(hasRig
@@ -1007,7 +1171,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                         enabled: true,
                         rigType: 'imported' as const,
                         showSkeleton: false,
-                        activeClipId: extractedClips[0]?.id,
+                        activeClipId: pkg.animations[0]?.id,
                         playing: true,
                         loop: true,
                         speed: 1,
@@ -1017,51 +1181,64 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                   : {}),
                 collider: {
                   shape: 'mesh_bounds',
-                  size: { x: 2, y: 2, z: 2 },
-                  radius: 1,
+                  size: {
+                    x: Math.max(0.1, info.boundsSize.x),
+                    y: Math.max(0.1, info.boundsSize.y),
+                    z: Math.max(0.1, info.boundsSize.z),
+                  },
+                  radius: Math.max(0.25, Math.max(info.boundsSize.x, info.boundsSize.z) * 0.5),
                   isTrigger: false,
                   friction: 0.5,
                   layer: 0,
                   collisionMask: 255,
                 },
-              };
-              return {
-                ...sc,
-                objects: [...sc.objects, spawned],
-              };
-            });
-
-            if (nextSelectedId) {
-              setSelectedId(nextSelectedId);
+              });
             }
 
             return {
-              ...prev,
-              models: nextModels,
-              animations: nextAnimations,
-              scenes: updatedScenes,
+              ...sc,
+              objects: [...sc.objects, ...spawnedObjects],
             };
           });
 
-          setCenterTab('viewport');
-          pushLog({
-            level: 'info',
-            message: `Importado ${imported.name} (${imported.format.toUpperCase()} · ${imported.vertexCount.toLocaleString('pt-BR')} verts, ${extractedClips.length} clipes).`,
-            source: 'Importer',
-          });
-        } catch (err) {
-          pushLog({
-            level: 'error',
-            message:
-              err instanceof Error
-                ? err.message
-                : `Falha ao importar ${file.name}.`,
-            source: 'Importer',
-          });
+          return {
+            ...prev,
+            models: nextModels,
+            textures: nextTextures,
+            materials: nextMaterials,
+            animations: nextAnimations,
+            scenes: updatedScenes,
+          };
+        });
+
+        if (focusTargetId) {
+          setSelectedId(focusTargetId);
         }
+        setCenterTab('viewport');
+        setFocusTrigger((c) => c + 1);
+
+        const summaryList = pkg.spawnInfos
+          .slice(0, 3)
+          .map((s) => `${s.model.name} [${s.metricSummary}]`)
+          .join(', ');
+        const extra = pkg.spawnInfos.length > 3 ? ` +${pkg.spawnInfos.length - 3}` : '';
+        pushLog({
+          level: 'info',
+          message: `Importado(s): ${summaryList}${extra} · ${pkg.textures.length} textura(s), ${pkg.materials.length} material(is), ${pkg.animations.length} clipe(s).`,
+          source: 'Importer',
+        });
+      } catch (err) {
+        pushLog({
+          level: 'error',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Falha ao importar pacote/modelo 3D.',
+          source: 'Importer',
+        });
       }
     },
-    [project.materials, selectedId, commitProjectMutation, pushLog]
+    [project.materials, project.textures, selectedId, commitProjectMutation, pushLog]
   );
 
   const handleImportTextureFiles = useCallback(
@@ -1292,17 +1469,27 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
     const idx = project.scripts.length + 1;
     const id = `script_${Date.now()}`;
     const asset: ScriptAsset =
-      lang === 'csharp'
+      lang === 'gdscript'
+        ? {
+            id,
+            name: `node_script_${idx}.gd`,
+            language: 'gdscript',
+            resourcePath: `res://scripts/node_script_${idx}.gd`,
+            code: `extends ${project.dimension === '2D' ? 'Node2D' : 'Node3D'}\n\n@export var speed: float = 4.0\n\nfunc _ready():\n\tprint("node_script_${idx}.gd pronto!")\n\nfunc _process(delta: float):\n\trotate_y(deg_to_rad(45.0) * delta)\n`,
+          }
+        : lang === 'csharp'
         ? {
             id,
             name: `Behaviour${idx}.cs`,
             language: 'csharp',
+            resourcePath: `res://scripts/Behaviour${idx}.cs`,
             code: `using PixelEngine;\n\npublic class Behaviour${idx} : PixelBehaviour\n{\n    public float speed = 4.0f;\n\n    void Start()\n    {\n        Debug.Log("Behaviour${idx} iniciado!");\n    }\n\n    void Update(float dt)\n    {\n        transform.Rotate(0f, 45f * dt, 0f);\n    }\n}`,
           }
         : {
             id,
             name: `Script${idx}.js`,
             language: 'javascript',
+            resourcePath: `res://scripts/Script${idx}.js`,
             code: `function onStart(self) {\n  debug.log("Script iniciado em " + self.name);\n}\n\nfunction onUpdate(self, dt) {\n  self.transform.rotation.y += 45 * dt;\n}`,
           };
     commitProjectMutation((prev) => ({
@@ -1499,11 +1686,20 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           sceneName={activeScene.name}
           objects={activeScene.objects}
           selectedId={selectedId}
+          dimension={project.dimension}
           onSelect={setSelectedId}
           onToggleActive={handleToggleActive}
           onDuplicate={handleDuplicateObject}
           onDelete={handleDeleteObject}
           onAddEntity={handleAddEntity}
+          onReparent={(childId, newParentId) =>
+            updateActiveScene((sc) => ({
+              ...sc,
+              objects: sc.objects.map((o) =>
+                o.id === childId ? { ...o, parentId: newParentId } : o
+              ),
+            }))
+          }
         />
       );
     }
@@ -1519,8 +1715,47 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           textures={project.textures || []}
           animations={project.animations || []}
           blueprints={project.blueprints || []}
+          scripts={project.scripts}
+          dimension={project.dimension}
           defaultGravityY={resolvedSettings.gravity.y}
           onUpdateObject={handleUpdateObject}
+          onUpdateMaterial={(updated) => {
+            commitProjectMutation((prev) => ({
+              ...prev,
+              materials: prev.materials.map((m) =>
+                m.id === updated.id ? updated : m
+              ),
+            }));
+          }}
+          onCreateMaterial={(newMat, assignToSelected) => {
+            commitProjectMutation((prev) => ({
+              ...prev,
+              materials: [...prev.materials, newMat],
+              scenes:
+                assignToSelected && selectedObject
+                  ? prev.scenes.map((sc) =>
+                      sc.id === prev.activeSceneId
+                        ? {
+                            ...sc,
+                            objects: sc.objects.map((o) =>
+                              o.id === selectedObject.id && o.mesh
+                                ? {
+                                    ...o,
+                                    mesh: {
+                                      ...o.mesh,
+                                      materialId: newMat.id,
+                                      useModelMaterials: false,
+                                    },
+                                  }
+                                : o
+                            ),
+                          }
+                        : sc
+                    )
+                  : prev.scenes,
+            }));
+            setActiveMaterialId(newMat.id);
+          }}
           onImportModelFiles={(files, attach) =>
             void handleImportModelFiles(files, attach)
           }
@@ -1530,6 +1765,11 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           onOpenMaterialEditor={(matId) => {
             if (matId) setActiveMaterialId(matId);
             openPanel('materials');
+          }}
+          onOpenScript={(scriptId) => {
+            setActiveScriptId(scriptId);
+            setScriptEditorMode('code');
+            setCenterTab('scripts');
           }}
           onOpenAnimationStudio={() => setCenterTab('animation')}
           onOpenBlueprintEditor={handleOpenBlueprintEditor}
@@ -1546,6 +1786,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           animations={project.animations || []}
           models={project.models || []}
           textures={project.textures || []}
+          projectFiles={project.projectFiles || []}
           activeSceneId={project.activeSceneId}
           selectedObjectId={selectedId}
           onSpawnPrimitive={handleAddEntity}
@@ -1636,6 +1877,11 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
           logs={logs}
           onClear={() => setLogs([])}
           onExecuteCommand={handleExecuteConsoleCommand}
+          metrics={metrics}
+          isPlaying={isPlaying}
+          isPaused={isPaused}
+          sceneObjects={activeScene.objects}
+          selectedObject={selectedObject}
         />
       );
     }
@@ -1829,7 +2075,50 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Importar Projeto Godot 4 / ZIP...
+                          Importar Godot 4 / .bm / ZIP...
+                        </button>
+                        <div className="my-1 border-t border-white/10" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            void downloadProjectAsBm(project).then((rep) =>
+                              pushLog({
+                                level: 'info',
+                                message: `Exportado ${rep.outputName} (${rep.sceneCount} cenas, ${rep.rawFileCount} res:// preservados).`,
+                                source: 'BM',
+                              })
+                            );
+                          }}
+                          className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
+                        >
+                          Exportar Projeto (.bm)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            void downloadProjectAsGodotZip(project).then((rep) =>
+                              pushLog({
+                                level: 'info',
+                                message: `Exportado Godot 4: ${rep.outputName} (project.godot + ${rep.sceneCount} .tscn).`,
+                                source: 'Godot4',
+                              })
+                            );
+                          }}
+                          className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
+                        >
+                          Exportar Godot 4 (.zip / .godot)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            setBmConverterOpen(true);
+                          }}
+                          className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
+                        >
+                          Conversor .bm ↔ .godot...
                         </button>
                         <button
                           type="button"
@@ -1839,7 +2128,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           }}
                           className="w-full px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                         >
-                          Exportar .pixelproj.json
+                          Backup .pixelproj.json
                         </button>
                         <button
                           type="button"
@@ -1852,6 +2141,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                         >
                           Exportar Build Nativa...
                         </button>
+                        <div className="my-1 border-t border-white/10" />
                         <button
                           type="button"
                           onClick={() => {
@@ -2160,83 +2450,49 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
               <Square className="w-3.5 h-3.5 fill-current" />
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleSave}
-            title="Salvar Projeto (Ctrl+S)"
-            className="w-8 h-8 rounded-md bg-[#111115] border border-white/10 hover:border-white/30 flex items-center justify-center text-zinc-200 hover:text-white cursor-pointer"
-          >
-            <Save className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsInitialCategory('general');
-              setSettingsOpen(true);
-            }}
-            title="Configurações do Projeto"
-            className={`w-8 h-8 rounded-md border flex items-center justify-center transition-colors cursor-pointer ${
-              settingsOpen
-                ? 'bg-white text-[#070709] border-white'
-                : 'bg-[#111115] border-white/10 text-zinc-200 hover:border-white/30 hover:text-white'
-            }`}
-          >
-            <Settings className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onSaveProject(project);
-              setNativeExportOpen(true);
-            }}
-            className="h-8 px-3 rounded-md bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Package className="w-3.5 h-3.5" />
-            Exportar Build
-          </button>
         </div>
       </header>
 
       {/* MAIN ROBLOX-STUDIO DOCKABLE WORKSPACE */}
       <div className="flex-1 flex flex-row gap-2 p-2 overflow-hidden min-h-0 relative">
-        {/* Left Minimized Lateral Rail */}
-        {!isFullscreenViewport && (
-          <MinimizedLateralRail
-            side="left"
-            panelIds={leftMinimized}
-            onRestorePanel={openPanel}
-          />
-        )}
+        {/* Left + Center + Wide Bottom Dock Column (gives Arquivos & Materiais full horizontal room) */}
+        <div className="flex-1 flex flex-col gap-1.5 min-w-0 min-h-0 overflow-hidden">
+          <div className="flex-1 flex flex-row gap-2 min-w-0 min-h-0 overflow-hidden">
+            {/* Left Minimized Lateral Rail */}
+            {!isFullscreenViewport && (
+              <MinimizedLateralRail
+                side="left"
+                panelIds={leftMinimized}
+                onRestorePanel={openPanel}
+              />
+            )}
 
-        {/* Left Dock Drop Zone + Active Panel */}
-        {!isFullscreenViewport &&
-          (leftDocked.active || (draggingPanel && dockLayout[draggingPanel].side !== 'left')) && (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOverSide('left');
-              }}
-              onDragLeave={() => setDragOverSide(null)}
-              onDrop={(e) => {
-                e.preventDefault();
-                const pid = (e.dataTransfer.getData('text/pixel-panel') || draggingPanel) as StudioPanelId;
-                if (pid) movePanelSide(pid, 'left');
-                setDragOverSide(null);
-                setDraggingPanel(null);
-              }}
-              className={`${
-                leftDocked.active
-                  ? 'w-[264px] xl:w-[292px] shrink-0 flex flex-col gap-1 min-h-0'
-                  : 'w-14 shrink-0 border-2 border-dashed border-white/40 rounded-lg bg-white/5 flex items-center justify-center text-[10px] text-zinc-300'
-              } ${
-                dragOverSide === 'left' && leftDocked.active
-                  ? 'ring-2 ring-white rounded-lg'
-                  : ''
-              }`}
-            >
+            {/* Left Dock Drop Zone + Active Panel */}
+            {!isFullscreenViewport &&
+              (leftDocked.active || (draggingPanel && dockLayout[draggingPanel].side !== 'left')) && (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverSide('left');
+                  }}
+                  onDragLeave={() => setDragOverSide(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const pid = (e.dataTransfer.getData('text/pixel-panel') || draggingPanel) as StudioPanelId;
+                    if (pid) movePanelSide(pid, 'left');
+                    setDragOverSide(null);
+                    setDraggingPanel(null);
+                  }}
+                  className={`${
+                    leftDocked.active
+                      ? 'w-[244px] xl:w-[268px] shrink-0 flex flex-col gap-1 min-h-0'
+                      : 'w-14 shrink-0 border-2 border-dashed border-white/40 rounded-lg bg-white/5 flex items-center justify-center text-[10px] text-zinc-300'
+                  } ${
+                    dragOverSide === 'left' && leftDocked.active
+                      ? 'ring-2 ring-white rounded-lg'
+                      : ''
+                  }`}
+                >
               {leftDocked.active ? (
                 <>
                   {leftDocked.list.length > 1 && (
@@ -2266,7 +2522,9 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                         setDragOverSide(null);
                       }}
                     >
-                      {renderPanelContent(leftDocked.active)}
+                      <div key={`left_${leftDocked.active}`} className="px-tab-enter h-full w-full flex flex-col min-h-0">
+                        {renderPanelContent(leftDocked.active)}
+                      </div>
                     </DockPanelFrame>
                   </div>
                 </>
@@ -2341,7 +2599,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                 <input
                   ref={toolbarModelInputRef}
                   type="file"
-                  accept=".fbx,.obj,.gltf,.glb"
+                  accept={ACCEPTED_MODEL_IMPORT_EXTENSIONS}
                   multiple
                   className="hidden"
                   onChange={(e) => {
@@ -2523,32 +2781,34 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
               )}
 
               {centerTab === 'animation' && (
-                <AnimationStudioPanel
-                  selectedObject={selectedObject}
-                  allObjects={activeScene.objects}
-                  animations={project.animations || []}
-                  materials={project.materials}
-                  models={project.models || []}
-                  textures={project.textures || []}
-                  onSelectObject={(id) => setSelectedId(id)}
-                  onUpdateObject={handleUpdateObject}
-                  onCreateRiggedCharacter={() => handleAddEntity('rigged_character')}
-                  onUpsertClip={handleUpsertClip}
-                  onDeleteClip={handleDeleteClip}
-                  onBackToViewport={() => setCenterTab('viewport')}
-                  onLog={(level, msg) =>
-                    pushLog({ level, message: msg, source: 'Animation' })
-                  }
-                />
+                <div key="pc_tab_anim" className="px-tab-enter w-full h-full">
+                  <AnimationStudioPanel
+                    selectedObject={selectedObject}
+                    allObjects={activeScene.objects}
+                    animations={project.animations || []}
+                    materials={project.materials}
+                    models={project.models || []}
+                    textures={project.textures || []}
+                    onSelectObject={(id) => setSelectedId(id)}
+                    onUpdateObject={handleUpdateObject}
+                    onCreateRiggedCharacter={() => handleAddEntity('rigged_character')}
+                    onUpsertClip={handleUpsertClip}
+                    onDeleteClip={handleDeleteClip}
+                    onBackToViewport={() => setCenterTab('viewport')}
+                    onLog={(level, msg) =>
+                      pushLog({ level, message: msg, source: 'Animation' })
+                    }
+                  />
+                </div>
               )}
 
               {centerTab === 'scripts' && (
-                <div className="w-full h-full flex flex-col overflow-hidden bg-[#060608]">
+                <div key="pc_tab_scripts" className="px-tab-enter w-full h-full flex flex-col overflow-hidden bg-[#060608]">
                   <div className="h-9 px-2.5 bg-[#08080B] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
                     <PixelTabBar
                       variant="compact"
                       items={[
-                        { id: 'code', label: 'Código (C# / JS)', icon: Code2 },
+                        { id: 'code', label: 'Código (GD / C# / JS)', icon: Code2 },
                         {
                           id: 'blueprint',
                           label: 'Blueprints (UE5)',
@@ -2562,12 +2822,12 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                     <span className="text-[11px] font-mono-tabular text-zinc-500 hidden md:inline">
                       {scriptEditorMode === 'blueprint'
                         ? 'Programação Visual por Nós (Unreal Engine 5 Style)'
-                        : 'Scripts C# (PixelBehaviour) & JavaScript'}
+                        : 'Scripts GDScript 4 (.gd), C# (PixelBehaviour) & JavaScript'}
                     </span>
                   </div>
 
                   {scriptEditorMode === 'blueprint' ? (
-                    <div className="flex-1 min-h-0 overflow-hidden">
+                    <div key="pc_script_bp" className="px-tab-enter flex-1 min-h-0 overflow-hidden">
                       <BlueprintGraphEditor
                         blueprints={project.blueprints || []}
                         activeBlueprintId={activeBlueprintId}
@@ -2584,12 +2844,21 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                     </div>
                   ) : (
                     <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
-                      <div className="w-52 border-r border-white/10 bg-[#09090C] flex flex-col">
-                        <div className="p-2 border-b border-white/10 flex gap-1.5">
+                      <div className="w-56 border-r border-white/10 bg-[#09090C] flex flex-col">
+                        <div className="p-2 border-b border-white/10 flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCreateScript('gdscript')}
+                            className="flex-1 py-1.5 rounded bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 cursor-pointer"
+                            title="Novo script GDScript 4 (.gd)"
+                          >
+                            + GD
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleCreateScript('csharp')}
-                            className="flex-1 py-1.5 rounded bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 cursor-pointer"
+                            className="flex-1 py-1.5 rounded bg-[#15151B] border border-white/15 text-xs text-white hover:border-white/35 cursor-pointer"
+                            title="Novo script C# (.cs)"
                           >
                             + C#
                           </button>
@@ -2597,6 +2866,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             type="button"
                             onClick={() => handleCreateScript('javascript')}
                             className="flex-1 py-1.5 rounded bg-[#15151B] border border-white/15 text-xs text-white hover:border-white/35 cursor-pointer"
+                            title="Novo script JavaScript (.js)"
                           >
                             + JS
                           </button>
@@ -2615,7 +2885,11 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             >
                               <span className="truncate">{s.name}</span>
                               <span className="text-[10px] font-mono-tabular opacity-70">
-                                {s.language === 'csharp' ? 'C#' : 'JS'}
+                                {s.language === 'gdscript'
+                                  ? 'GD'
+                                  : s.language === 'csharp'
+                                  ? 'C#'
+                                  : 'JS'}
                               </span>
                             </button>
                           ))}
@@ -2657,6 +2931,7 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                                   }))
                                 }
                                 options={[
+                                  { value: 'gdscript', label: 'GDScript 4 (.gd)' },
                                   { value: 'csharp', label: 'C# (PixelBehaviour)' },
                                   { value: 'javascript', label: 'JavaScript' },
                                 ]}
@@ -2666,13 +2941,18 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                             </div>
 
                             <div className="flex items-center gap-2">
-                              {currentScript.language === 'csharp' && (
+                              {(currentScript.language === 'csharp' ||
+                                currentScript.language === 'gdscript') && (
                                 <button
                                   type="button"
                                   onClick={() => setShowTranspiled((v) => !v)}
                                   className="px-2.5 py-1 rounded bg-[#14141A] border border-white/12 text-xs text-zinc-200 hover:text-white cursor-pointer"
                                 >
-                                  {showTranspiled ? 'Ver C#' : 'Ver JS Transpilado'}
+                                  {showTranspiled
+                                    ? currentScript.language === 'gdscript'
+                                      ? 'Ver GDScript'
+                                      : 'Ver C#'
+                                    : 'Ver JS Transpilado'}
                                 </button>
                               )}
                               <button
@@ -2703,10 +2983,14 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                           <textarea
                             spellCheck={false}
                             readOnly={
-                              showTranspiled && currentScript.language === 'csharp'
+                              showTranspiled &&
+                              (currentScript.language === 'csharp' ||
+                                currentScript.language === 'gdscript')
                             }
                             value={
-                              showTranspiled && currentScript.language === 'csharp'
+                              showTranspiled && currentScript.language === 'gdscript'
+                                ? transpileGDScriptToJS(currentScript.code)
+                                : showTranspiled && currentScript.language === 'csharp'
                                 ? transpileCSharpToJS(currentScript.code)
                                 : currentScript.code
                             }
@@ -2730,71 +3014,102 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
               )}
             </div>
           </div>
+          </div>
+          </div>
 
-          {/* Center-Bottom Collapsible Roblox-Style Dock (closed by default) */}
+          {/* Wide Bottom Dock spanning across Left + Center for spacious Arquivos & Materiais */}
           {!isFullscreenViewport &&
             (bottomDocked.active ||
               (draggingPanel && dockLayout[draggingPanel].side !== 'bottom')) && (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOverSide('bottom');
-                }}
-                onDragLeave={() => setDragOverSide(null)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const pid = (e.dataTransfer.getData('text/pixel-panel') || draggingPanel) as StudioPanelId;
-                  if (pid) movePanelSide(pid, 'bottom');
-                  setDragOverSide(null);
-                  setDraggingPanel(null);
-                }}
-                className={`${
-                  bottomDocked.active
-                    ? 'h-64 xl:h-72 shrink-0 min-h-0 flex flex-col gap-1'
-                    : 'h-12 shrink-0 border-2 border-dashed border-white/40 rounded-lg bg-white/5 flex items-center justify-center text-xs text-zinc-200'
-                } ${
-                  dragOverSide === 'bottom' && bottomDocked.active
-                    ? 'ring-2 ring-white rounded-lg'
-                    : ''
-                }`}
-              >
-                {bottomDocked.active ? (
-                  <>
-                    {bottomDocked.list.length > 1 && (
-                      <PixelTabBar
-                        variant="dock"
-                        items={bottomDocked.list.map((pid) => ({
-                          id: pid,
-                          label: PANEL_METADATA[pid].shortTitle,
-                        }))}
-                        activeId={bottomDocked.active}
-                        onSelect={(pid) =>
-                          setActiveSideTab((st) => ({ ...st, bottom: pid }))
-                        }
-                      />
-                    )}
-                    <div className="flex-1 min-h-0">
-                      <DockPanelFrame
-                        panelId={bottomDocked.active}
-                        state={dockLayout[bottomDocked.active]}
-                        onMoveSide={movePanelSide}
-                        onToggleMinimize={toggleMinimizePanel}
-                        onClose={closePanel}
-                        onUpdateFloatingRect={updateFloatingRect}
-                        onDragStartPanel={setDraggingPanel}
-                        onDragEndPanel={() => {
-                          setDraggingPanel(null);
-                          setDragOverSide(null);
-                        }}
-                      >
-                        {renderPanelContent(bottomDocked.active)}
-                      </DockPanelFrame>
-                    </div>
-                  </>
-                ) : (
-                  <span className="font-semibold">Soltar Painel na Área Inferior</span>
+              <>
+                {bottomDocked.active && (
+                  <div
+                    role="separator"
+                    aria-orientation="horizontal"
+                    title="Arraste para redimensionar a área inferior"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      const startY = e.clientY;
+                      const startH = bottomDockHeight;
+                      const onMove = (ev: PointerEvent) => {
+                        const maxH = Math.max(260, Math.round(window.innerHeight * 0.56));
+                        const next = Math.max(180, Math.min(maxH, startH + (startY - ev.clientY)));
+                        setBottomDockHeight(next);
+                      };
+                      const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                      };
+                      window.addEventListener('pointermove', onMove);
+                      window.addEventListener('pointerup', onUp);
+                    }}
+                    className="h-1.5 -my-0.5 shrink-0 cursor-row-resize flex items-center justify-center group"
+                  >
+                    <div className="w-12 h-0.5 rounded-full bg-white/15 group-hover:bg-white/60 transition-colors" />
+                  </div>
                 )}
-              </div>
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverSide('bottom');
+                  }}
+                  onDragLeave={() => setDragOverSide(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const pid = (e.dataTransfer.getData('text/pixel-panel') || draggingPanel) as StudioPanelId;
+                    if (pid) movePanelSide(pid, 'bottom');
+                    setDragOverSide(null);
+                    setDraggingPanel(null);
+                  }}
+                  style={bottomDocked.active ? { height: bottomDockHeight } : undefined}
+                  className={`${
+                    bottomDocked.active
+                      ? 'w-full shrink-0 min-h-[180px] flex flex-col gap-1'
+                      : 'h-12 w-full shrink-0 border-2 border-dashed border-white/40 rounded-lg bg-white/5 flex items-center justify-center text-xs text-zinc-200'
+                  } ${
+                    dragOverSide === 'bottom' && bottomDocked.active
+                      ? 'ring-2 ring-white rounded-lg'
+                      : ''
+                  }`}
+                >
+                  {bottomDocked.active ? (
+                    <>
+                      {bottomDocked.list.length > 1 && (
+                        <PixelTabBar
+                          variant="dock"
+                          items={bottomDocked.list.map((pid) => ({
+                            id: pid,
+                            label: PANEL_METADATA[pid].shortTitle,
+                          }))}
+                          activeId={bottomDocked.active}
+                          onSelect={(pid) =>
+                            setActiveSideTab((st) => ({ ...st, bottom: pid }))
+                          }
+                        />
+                      )}
+                      <div key={`bottom_${bottomDocked.active}`} className="px-panel-enter flex-1 min-h-0">
+                        <DockPanelFrame
+                          panelId={bottomDocked.active}
+                          state={dockLayout[bottomDocked.active]}
+                          onMoveSide={movePanelSide}
+                          onToggleMinimize={toggleMinimizePanel}
+                          onClose={closePanel}
+                          onUpdateFloatingRect={updateFloatingRect}
+                          onDragStartPanel={setDraggingPanel}
+                          onDragEndPanel={() => {
+                            setDraggingPanel(null);
+                            setDragOverSide(null);
+                          }}
+                        >
+                          {renderPanelContent(bottomDocked.active)}
+                        </DockPanelFrame>
+                      </div>
+                    </>
+                  ) : (
+                    <span className="font-semibold">Soltar Painel na Área Inferior</span>
+                  )}
+                </div>
+              </>
             )}
         </div>
 
@@ -2853,7 +3168,9 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
                         setDragOverSide(null);
                       }}
                     >
-                      {renderPanelContent(rightDocked.active)}
+                      <div key={`right_${rightDocked.active}`} className="px-tab-enter h-full w-full flex flex-col min-h-0">
+                        {renderPanelContent(rightDocked.active)}
+                      </div>
                     </DockPanelFrame>
                   </div>
                 </>
@@ -3046,33 +3363,122 @@ export const EngineStudio: React.FC<EngineStudioProps> = ({
         <GodotImportModal
           mode="assets"
           onClose={() => setGodotImportOpen(false)}
-          onImportComplete={(res) => {
-            commitProjectMutation((prev) => ({
-              ...prev,
-              models: [...(prev.models || []), ...res.models],
-              textures: [...(prev.textures || []), ...res.textures],
-              animations: [...(prev.animations || []), ...res.animations],
-              scripts: [...prev.scripts, ...res.scripts],
-              plugins:
-                res.plugins.length > 0
-                  ? [
-                      ...(prev.plugins || []).filter(
-                        (oldP) => !res.plugins.some((newP) => newP.slug === oldP.slug)
-                      ),
-                      ...res.plugins,
-                    ]
-                  : prev.plugins,
-              scenes:
-                res.scenes.length > 0
-                  ? [...prev.scenes, ...res.scenes]
-                  : prev.scenes,
-            }));
+          onImportComplete={(res, opts) => {
+            commitProjectMutation((prev) => {
+              const mergedFiles = new Map(
+                (prev.projectFiles || []).map((pf) => [pf.path, pf])
+              );
+              for (const pf of res.projectFiles || []) {
+                mergedFiles.set(pf.path, pf);
+              }
+              const mergedMaterials = [
+                ...prev.materials,
+                ...res.extraMaterials.filter(
+                  (nm) => !prev.materials.some((pm) => pm.id === nm.id)
+                ),
+              ];
+              const importedScenes =
+                res.project && res.project.scenes.length > 0
+                  ? res.project.scenes
+                  : res.scenes;
+
+              let nextScenes =
+                importedScenes.length > 0
+                  ? [...prev.scenes, ...importedScenes]
+                  : prev.scenes;
+              let nextActiveSceneId = prev.activeSceneId;
+
+              if (importedScenes.length > 0) {
+                nextActiveSceneId =
+                  res.project?.activeSceneId &&
+                  importedScenes.some((s) => s.id === res.project!.activeSceneId)
+                    ? res.project.activeSceneId
+                    : importedScenes[0].id;
+              } else if (res.models.length > 0) {
+                const defaultMatId = mergedMaterials[0]?.id || 'mat_arctic_white';
+                const spawned: GameObject[] = res.models.map((m, i) => ({
+                  id: `obj_imp_${Date.now()}_${i}`,
+                  name: m.name.replace(/\.[^.]+$/, ''),
+                  parentId: null,
+                  active: true,
+                  tag: 'Untagged',
+                  transform: {
+                    position: { x: i * 2.5, y: 0, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0 },
+                    scale: { x: 1, y: 1, z: 1 },
+                  },
+                  mesh: {
+                    geometry: 'imported_model',
+                    modelId: m.id,
+                    materialId: m.primaryMaterialId || defaultMatId,
+                    subMeshMaterials: m.defaultSubMeshMaterialIds
+                      ? { ...m.defaultSubMeshMaterialIds }
+                      : undefined,
+                    castShadow: true,
+                    receiveShadow: true,
+                    useModelMaterials: true,
+                    normalizeScale: opts.normalizeModelBounds,
+                    metricPreset: 'auto',
+                    importScale: opts.modelScale || 1,
+                  },
+                }));
+                nextScenes = prev.scenes.map((sc) =>
+                  sc.id === prev.activeSceneId
+                    ? { ...sc, objects: [...sc.objects, ...spawned] }
+                    : sc
+                );
+              }
+
+              return {
+                ...prev,
+                dimension: res.project?.dimension || prev.dimension,
+                models: [...(prev.models || []), ...res.models],
+                textures: [...(prev.textures || []), ...res.textures],
+                animations: [...(prev.animations || []), ...res.animations],
+                scripts: [...prev.scripts, ...res.scripts],
+                materials: mergedMaterials,
+                projectFiles: Array.from(mergedFiles.values()),
+                plugins:
+                  res.plugins.length > 0
+                    ? [
+                        ...(prev.plugins || []).filter(
+                          (oldP) => !res.plugins.some((newP) => newP.slug === oldP.slug)
+                        ),
+                        ...res.plugins,
+                      ]
+                    : prev.plugins,
+                scenes: nextScenes,
+                activeSceneId: nextActiveSceneId,
+              };
+            });
+            setSelectedId(null);
+            setCenterTab('viewport');
+            const totalSceneObjs = (res.project?.scenes || res.scenes).reduce(
+              (acc, s) => acc + s.objects.length,
+              0
+            );
             pushLog({
               level: 'info',
-              message: `Pipeline Godot 4 concluiu importação: ${res.models.length} modelos, ${res.textures.length} texturas, ${res.animations.length} clipes, ${res.scenes.length} cenas, ${res.plugins.length} plugins.`,
-              source: 'GodotImporter',
+              message: `Importação concluída: ${res.scenes.length} cena(s) (${totalSceneObjs} nós), ${res.models.length} modelo(s), ${res.textures.length} textura(s), ${res.scripts.length} script(s), ${res.projectFiles.length} arquivo(s) res://.`,
+              source: 'Importer',
             });
           }}
+        />
+      )}
+
+      {bmConverterOpen && (
+        <BmConverterModal
+          activeProject={project}
+          onImportConvertedProject={(converted) => {
+            commitProjectMutation(() => converted);
+            onSaveProject(converted);
+            pushLog({
+              level: 'info',
+              message: `Projeto "${converted.name}" carregado (${(converted.projectFiles || []).length} arquivos res://).`,
+              source: 'BM',
+            });
+          }}
+          onClose={() => setBmConverterOpen(false)}
         />
       )}
 

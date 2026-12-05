@@ -79,8 +79,8 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
         multiple
         accept={
           mode === 'project'
-            ? '.pixelproj.json,.json,.zip,.godot,.tscn,.fbx,.obj,.gltf,.glb,.anim.json'
-            : '.fbx,.obj,.gltf,.glb,.anim.json,.tscn,.png,.jpg,.jpeg,.webp,.cs,.js,.zip'
+            ? '.bm,.pixelproj.json,.json,.zip,.godot,.tscn,.tres,.gd,.gdshader,.fbx,.obj,.gltf,.glb,.mtl,.bin,.tga,.anim.json'
+            : '.bm,.fbx,.obj,.gltf,.glb,.mtl,.bin,.tga,.anim.json,.tscn,.tres,.png,.jpg,.jpeg,.webp,.bmp,.svg,.cs,.js,.gd,.gdshader,.zip'
         }
         className="hidden"
         onChange={(e) => {
@@ -109,8 +109,8 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
             <Package className="w-4 h-4 text-white" />
             <h2 className="font-display text-sm font-semibold text-white">
               {mode === 'project'
-                ? 'Importar Projeto (Fluxo Godot 4 · .pixelproj / .zip / project.godot)'
-                : 'Importar Assets com Presets Godot 4 (res://)'}
+                ? 'Importar Projeto (Godot 4 / .bm / .zip / .pixelproj)'
+                : 'Importar Assets sem Perdas (res://)'}
             </h2>
           </div>
           <button
@@ -135,7 +135,7 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
                 Selecionar Arquivo(s) / .ZIP / .TSCN
               </span>
               <span className="text-[11px] text-zinc-400">
-                .pixelproj.json, .zip, .tscn, .fbx, .glb, .anim.json
+                .bm, .godot, .zip, .tscn, .gd, .pixelproj.json, .glb
               </span>
             </button>
 
@@ -146,10 +146,10 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
             >
               <FolderOpen className="w-5 h-5 text-white" />
               <span className="font-semibold text-white">
-                Selecionar Pasta de Projeto Godot 4
+                Selecionar Pasta de Projeto
               </span>
               <span className="text-[11px] text-zinc-400">
-                Lê project.godot, cenas .tscn e subpastas res://
+                Lê manifesto de projeto, cenas .tscn e subpastas res://
               </span>
             </button>
           </div>
@@ -162,7 +162,15 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
                   <span>{summary.title}</span>
                 </div>
                 <span className="text-[10px] font-mono-tabular px-2 py-0.5 rounded bg-white text-[#070709] font-semibold uppercase">
-                  {summary.kind}
+                  {summary.kind === 'godot_project'
+                    ? 'GODOT 4'
+                    : summary.kind === 'bm_bundle'
+                    ? 'PACOTE .BM'
+                    : summary.kind === 'pixel_json'
+                    ? 'PIXEL JSON'
+                    : summary.kind === 'zip_bundle'
+                    ? 'PACOTE ZIP'
+                    : 'ASSETS'}
                 </span>
               </div>
 
@@ -171,17 +179,20 @@ export const GodotImportModal: React.FC<GodotImportModalProps> = ({
                 <div>Modelos 3D: {summary.detectedFiles.models.length}</div>
                 <div>Texturas: {summary.detectedFiles.textures.length}</div>
                 <div>Animações: {summary.detectedFiles.animations.length}</div>
-                <div>Scripts: {summary.detectedFiles.scripts.length}</div>
-                <div>Chunks Mundo: {summary.detectedFiles.chunks.length}</div>
+                <div>Scripts (.gd/.cs/.js): {summary.detectedFiles.scripts.length}</div>
+                <div>Outros res://: {summary.detectedFiles.other.length}</div>
+              </div>
+              <div className="text-[10px] font-mono-tabular text-zinc-400 pt-1 border-t border-white/10">
+                Preservação sem perdas: {summary.totalRawFiles} arquivo(s) serão mantidos em res://
               </div>
             </div>
           )}
 
-          {/* Godot 4 Reimport Configuration Dock */}
+          {/* Reimport Configuration Dock */}
           <div className="p-3.5 rounded-lg bg-[#08080B] border border-white/10 flex flex-col gap-3">
             <div className="flex items-center gap-1.5 font-display font-semibold text-zinc-200">
               <Sliders className="w-3.5 h-3.5" />
-              <span>Configuração de Importação (Godot 4 Pipeline)</span>
+              <span>Configuração de Importação (Pipeline res://)</span>
             </div>
 
             <div className="grid grid-cols-3 gap-3">

@@ -64,6 +64,7 @@ interface ProjectSettingsPanelProps {
   onUpdateProject: (updated: ProjectData) => void;
   onSaveProjectNow?: (project: ProjectData) => void;
   initialCategory?: SettingsCategory;
+  hideExport?: boolean;
   onPluginLog?: (level: 'info' | 'warn' | 'error', msg: string) => void;
 }
 
@@ -82,10 +83,13 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
   onUpdateProject,
   onSaveProjectNow,
   initialCategory,
+  hideExport = false,
   onPluginLog,
 }) => {
   const [category, setCategory] = useState<SettingsCategory>(
-    initialCategory || 'general'
+    initialCategory && !(hideExport && initialCategory === 'build')
+      ? initialCategory
+      : 'general'
   );
   const [listeningKey, setListeningKey] = useState<
     keyof ProjectInputBindings | null
@@ -106,7 +110,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
     useState<EnginePluginLanguage>('gdscript');
   const [newPluginScript, setNewPluginScript] = useState('plugin.gd');
   const [newPluginDesc, setNewPluginDesc] = useState(
-    'Extensão de editor compatível com Godot 4 (EditorPlugin).'
+    'Extensão de editor e ferramentas personalizadas (EditorPlugin).'
   );
   const [newPluginAutoEnable, setNewPluginAutoEnable] = useState(true);
 
@@ -224,7 +228,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
       onPluginLog?.('info', msg);
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'Falha ao importar plugin Godot 4.';
+        err instanceof Error ? err.message : 'Falha ao importar plugin.';
       setDiskFeedback(msg);
       onPluginLog?.('error', msg);
     }
@@ -232,7 +236,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
   const handleCreateNewPlugin = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = newPluginName.trim() || 'Meu Plugin Godot';
+    const cleanName = newPluginName.trim() || 'Meu Plugin';
     const cleanSlug = sanitizePluginSlug(newPluginSlug || cleanName);
     const created = createPluginAsset({
       name: cleanName,
@@ -375,7 +379,9 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               { id: 'physics', label: 'Física & Tempo', icon: Gauge },
               { id: 'input', label: 'Controles (Input)', icon: Gamepad2 },
               { id: 'plugins', label: `Plugins (${plugins.length})`, icon: Puzzle },
-              { id: 'build', label: 'Build & Exportação', icon: FileCode2 },
+              ...(hideExport
+                ? []
+                : [{ id: 'build', label: 'Build & Exportação', icon: FileCode2 } as const]),
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -385,7 +391,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => setCategory(item.id)}
-                className={`h-8 md:h-9 px-2.5 md:px-3 rounded-lg flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`h-8 md:h-9 px-2.5 md:px-3 rounded-lg flex items-center gap-2 transition-all duration-200 ease-out active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white text-[#070709] font-semibold'
                     : 'text-zinc-300 hover:bg-white/6 hover:text-white'
@@ -405,7 +411,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               createDefaultProjectSettings({ localPath: settings.localPath })
             )
           }
-          className="hidden md:flex w-full h-8 px-3 rounded-lg bg-[#121216] border border-white/10 text-zinc-300 hover:text-white hover:border-white/30 items-center justify-center gap-1.5 cursor-pointer"
+          className="hidden md:flex w-full h-8 px-3 rounded-lg bg-[#121216] border border-white/10 text-zinc-300 hover:text-white hover:border-white/30 items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Restaurar Padrões
@@ -413,7 +419,10 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
       </aside>
 
       {/* Right Settings Content */}
-      <div className="flex-1 p-4 md:p-6 overflow-y-auto flex flex-col gap-5 bg-[#09090C]">
+      <div
+        key={category}
+        className="px-tab-enter flex-1 p-4 md:p-6 overflow-y-auto flex flex-col gap-5 bg-[#09090C]"
+      >
         {diskFeedback && (
           <div className="px-3.5 py-2 rounded-lg bg-[#121218] border border-white/20 text-zinc-100 flex items-center justify-between gap-3">
             <span>{diskFeedback}</span>
@@ -556,7 +565,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
 
             <div>
               <label className="block text-zinc-400 mb-1.5">
-                Método de Renderização (Arquitetura Godot 4)
+                Método de Renderização (Arquitetura PBR/HDR)
               </label>
               <div className="grid grid-cols-3 gap-2.5">
                 {(
@@ -698,7 +707,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                     })
                   }
                   options={[
-                    { value: 'agx', label: 'AgX (Godot 4 Filmic)' },
+                    { value: 'agx', label: 'AgX (Filmic PBR)' },
                     { value: 'aces', label: 'ACES Filmic' },
                     { value: 'neutral', label: 'Neutral PBR' },
                     { value: 'linear', label: 'Linear' },
@@ -970,7 +979,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               <div>
                 <div className="flex items-center gap-2 text-sm font-display font-semibold text-white">
                   <Puzzle className="w-4 h-4" />
-                  Plugins Instalados (Addons Godot 4)
+                  Plugins Instalados (Addons)
                 </div>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
                   Diretório virtual <span className="font-mono-tabular text-zinc-300">res://addons/</span> · Compatível com <span className="font-mono-tabular text-zinc-300">plugin.cfg</span> e <span className="font-mono-tabular text-zinc-300">EditorPlugin</span> (.gd / .js).
@@ -1012,7 +1021,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-display font-semibold text-white text-xs">
-                    Criar Novo Plugin (Estrutura Original Godot 4)
+                    Criar Novo Plugin (Estrutura EditorPlugin)
                   </span>
                   <button
                     type="button"
@@ -1147,7 +1156,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                   Nenhum plugin instalado em res://addons/
                 </div>
                 <div className="text-[11px] text-zinc-400 max-w-md">
-                  Importe um pacote .zip de addon Godot 4 (contendo plugin.cfg e script EditorPlugin), selecione uma pasta addons/ ou crie um novo plugin diretamente aqui.
+                  Importe um pacote .zip de addon (contendo plugin.cfg e script EditorPlugin), selecione uma pasta addons/ ou crie um novo plugin diretamente aqui.
                 </div>
               </div>
             ) : (
@@ -1217,7 +1226,7 @@ export const ProjectSettingsPanel: React.FC<ProjectSettingsPanelProps> = ({
                         </button>
                         <button
                           type="button"
-                          title="Exportar como ZIP Godot 4"
+                          title="Exportar como ZIP de Plugin"
                           onClick={() => void downloadPluginAsGodotZip(plg)}
                           className="w-7 h-7 rounded-md bg-[#121216] border border-white/12 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer"
                         >

@@ -152,13 +152,232 @@ export function transpileCSharpToJS(csharpCode: string): string {
   return code;
 }
 
+/**
+ * Transpiles Godot 4 GDScript (.gd) into executable JavaScript functions.
+ * Supports extends, class_name, # comments, @export var, var/const with optional types,
+ * func _ready(), _process(delta), _physics_process(delta), _on_body_entered(body),
+ * indentation-scoped if/elif/else/for/while blocks, print(), Vector2/Vector3,
+ * position/rotation_degrees/scale, translate(), rotate_x/y/z(), and Input.* helpers.
+ */
+export function transpileGDScriptToJS(gdCode: string): string {
+  const rawLines = gdCode.replace(/\r\n/g, '\n').split('\n');
+  const out: string[] = [
+    'const Vector3 = (x=0,y=0,z=0) => ({x,y,z});',
+    'const Vector2 = (x=0,y=0) => ({x,y,z:0});',
+    'const PI = Math.PI;',
+    'const TAU = Math.PI * 2;',
+    'const sin = Math.sin, cos = Math.cos, abs = Math.abs, clamp = (v,a,b)=>Math.max(a,Math.min(b,v)), lerp = (a,b,t)=>a+(b-a)*t, deg_to_rad = (d)=>d*Math.PI/180, rad_to_deg = (r)=>r*180/Math.PI;',
+    'const print = (...a) => debug.log(a.map(v => typeof v === "object" && v !== null ? JSON.stringify(v) : String(v)).join(" "));',
+    'const push_warning = (...a) => debug.warn(a.join(" "));',
+    'const push_error = (...a) => debug.error(a.join(" "));',
+    'const _gdInput = {',
+    '  get_axis: (neg, pos) => {',
+    '    const n = String(neg).toLowerCase(), p = String(pos).toLowerCase();',
+    '    if (n.includes("left") || p.includes("right")) return input.GetAxis("Horizontal");',
+    '    if (n.includes("up") || n.includes("forward") || p.includes("down") || p.includes("back")) return input.GetAxis("Vertical");',
+    '    return (input.GetKey(pos) ? 1 : 0) - (input.GetKey(neg) ? 1 : 0);',
+    '  },',
+    '  is_action_pressed: (act) => {',
+    '    const a = String(act).toLowerCase();',
+    '    if (a.includes("jump") || a.includes("accept")) return input.GetKey("Space");',
+    '    if (a.includes("left")) return input.GetKey("KeyA") || input.GetKey("ArrowLeft");',
+    '    if (a.includes("right")) return input.GetKey("KeyD") || input.GetKey("ArrowRight");',
+    '    if (a.includes("up") || a.includes("forward")) return input.GetKey("KeyW") || input.GetKey("ArrowUp");',
+    '    if (a.includes("down") || a.includes("back")) return input.GetKey("KeyS") || input.GetKey("ArrowDown");',
+    '    return input.GetKey(act);',
+    '  },',
+    '  is_action_just_pressed: (act) => {',
+    '    const a = String(act).toLowerCase();',
+    '    if (a.includes("jump") || a.includes("accept")) return input.GetKeyDown("Space");',
+    '    return input.GetKeyDown(act);',
+    '  },',
+    '  is_key_pressed: (k) => input.GetKey(String(k)),',
+    '};',
+  ];
+
+  const indentStack: number[] = [0];
+  let inFunc = false;
+  let hasProcess = false;
+  let hasPhysics = false;
+
+  const rewriteExpr = (expr: string, insideFunc: boolean): string => {
+    let e = expr;
+    // Strip inline # comment (naive outside quotes)
+    let inStr: string | null = null;
+    for (let i = 0; i < e.length; i++) {
+      const ch = e[i];
+      if (inStr) {
+        if (ch === inStr && e[i - 1] !== '\\') inStr = null;
+      } else if (ch === '"' || ch === "'") {
+        inStr = ch;
+      } else if (ch === '#') {
+        e = e.slice(0, i).trimEnd();
+        break;
+      }
+    }
+    e = e.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false');
+    e = e.replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\s+/g, '!');
+    e = e.replace(/\bInput\./g, '_gdInput.');
+    e = e.replace(/\bVector3\.(ZERO|ONE|UP|DOWN|LEFT|RIGHT|FORWARD|BACK)\b/g, (_m, k) => {
+      const map: Record<string, string> = {
+        ZERO: 'Vector3(0,0,0)',
+        ONE: 'Vector3(1,1,1)',
+        UP: 'Vector3(0,1,0)',
+        DOWN: 'Vector3(0,-1,0)',
+        LEFT: 'Vector3(-1,0,0)',
+        RIGHT: 'Vector3(1,0,0)',
+        FORWARD: 'Vector3(0,0,-1)',
+        BACK: 'Vector3(0,0,1)',
+      };
+      return map[k] || 'Vector3(0,0,0)';
+    });
+    if (insideFunc) {
+      e = e.replace(/\b(?<!\.)translate\s*\(\s*Vector3\s*\(([^)]+)\)\s*\)/g, 'self.transform.Translate($1)');
+      e = e.replace(/\b(?<!\.)translate\s*\(([^)]+)\)/g, '((v)=>v&&typeof v==="object"?self.transform.Translate(v.x||0,v.y||0,v.z||0):null)($1)');
+      e = e.replace(/\b(?<!\.)rotate_x\s*\(([^)]+)\)/g, 'self.transform.Rotate(rad_to_deg($1), 0, 0)');
+      e = e.replace(/\b(?<!\.)rotate_y\s*\(([^)]+)\)/g, 'self.transform.Rotate(0, rad_to_deg($1), 0)');
+      e = e.replace(/\b(?<!\.)rotate_z\s*\(([^)]+)\)/g, 'self.transform.Rotate(0, 0, rad_to_deg($1))');
+      e = e.replace(/\b(?<!\.)position\b/g, 'self.transform.position');
+      e = e.replace(/\b(?<!\.)rotation_degrees\b/g, 'self.transform.rotation');
+      e = e.replace(/\b(?<!\.)global_position\b/g, 'self.transform.position');
+      e = e.replace(/\b(?<!\.)scale\b/g, 'self.transform.scale');
+      e = e.replace(/\b(?<!\.)velocity\b/g, 'self.rigidbody.velocity');
+      e = e.replace(/\b(?<!\.)visible\b/g, 'self.active');
+      e = e.replace(/\b(?<!\.)move_and_slide\s*\(\s*\)/g, '/* handled by physics stepper */');
+    }
+    return e.trim();
+  };
+
+  const closeIndentsTo = (target: number) => {
+    while (indentStack.length > 1 && indentStack[indentStack.length - 1] > target) {
+      indentStack.pop();
+      out.push('}');
+      if (indentStack.length === 1) inFunc = false;
+    }
+  };
+
+  for (const raw of rawLines) {
+    const expanded = raw.replace(/\t/g, '    ');
+    const trimmed = expanded.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    if (/^(?:extends|class_name|@tool|@icon|signal)\b/.test(trimmed)) continue;
+    if (trimmed === 'pass') continue;
+
+    const indent = expanded.length - expanded.trimStart().length;
+    closeIndentsTo(indent);
+
+    // Strip leading @export / @onready annotations
+    const cleaned = trimmed.replace(/^@(?:export(?:_\w+)?(?:\([^)]*\))?|onready)\s+/, '');
+
+    // Function declaration
+    const fnMatch = cleaned.match(/^func\s+(\w+)\s*\(([^)]*)\)\s*(?:->\s*[\w.]+)?\s*:\s*$/);
+    if (fnMatch) {
+      const fnName = fnMatch[1];
+      const rawArgs = fnMatch[2]
+        .split(',')
+        .map((a) => a.trim().split(':')[0].trim())
+        .filter(Boolean);
+      inFunc = true;
+      if (fnName === '_ready') {
+        out.push('function onStart(self) {');
+      } else if (fnName === '_process') {
+        hasProcess = true;
+        out.push(`function _gd_process(self, ${rawArgs[0] || 'delta'}) {`);
+      } else if (fnName === '_physics_process') {
+        hasPhysics = true;
+        out.push(`function _gd_physics(self, ${rawArgs[0] || 'delta'}) {`);
+      } else if (fnName === '_on_body_entered') {
+        out.push(`function onCollision(self, ${rawArgs[0] || 'body'}) {`);
+      } else if (fnName === '_on_area_entered') {
+        out.push(`function onTriggerEnter(self, ${rawArgs[0] || 'area'}) {`);
+      } else {
+        out.push(`function ${fnName}(${rawArgs.join(', ')}) {`);
+      }
+      indentStack.push(indent + 1);
+      continue;
+    }
+
+    // var / const declaration
+    const varMatch = cleaned.match(/^(var|const)\s+(\w+)(?:\s*:\s*[\w.\[\]]+)?(?:\s*(:?=)\s*(.+))?$/);
+    if (varMatch) {
+      const kw = varMatch[1] === 'const' ? 'const' : 'let';
+      const vName = varMatch[2];
+      const rhs = varMatch[4] ? rewriteExpr(varMatch[4], inFunc) : 'null';
+      out.push(`${kw} ${vName} = ${rhs};`);
+      continue;
+    }
+
+    // Control flow
+    const ifMatch = cleaned.match(/^if\s+(.+):$/);
+    if (ifMatch) {
+      out.push(`if (${rewriteExpr(ifMatch[1], inFunc)}) {`);
+      indentStack.push(indent + 1);
+      continue;
+    }
+    const elifMatch = cleaned.match(/^elif\s+(.+):$/);
+    if (elifMatch) {
+      out.push(`else if (${rewriteExpr(elifMatch[1], inFunc)}) {`);
+      indentStack.push(indent + 1);
+      continue;
+    }
+    if (/^else\s*:$/.test(cleaned)) {
+      out.push('else {');
+      indentStack.push(indent + 1);
+      continue;
+    }
+    const whileMatch = cleaned.match(/^while\s+(.+):$/);
+    if (whileMatch) {
+      out.push(`while (${rewriteExpr(whileMatch[1], inFunc)}) {`);
+      indentStack.push(indent + 1);
+      continue;
+    }
+    const forRangeMatch = cleaned.match(/^for\s+(\w+)\s+in\s+range\s*\(([^)]+)\)\s*:$/);
+    if (forRangeMatch) {
+      const parts = forRangeMatch[2].split(',').map((s) => rewriteExpr(s, inFunc));
+      const v = forRangeMatch[1];
+      if (parts.length === 1) {
+        out.push(`for (let ${v} = 0; ${v} < (${parts[0]}); ${v}++) {`);
+      } else {
+        const step = parts[2] || '1';
+        out.push(`for (let ${v} = (${parts[0]}); ${v} < (${parts[1]}); ${v} += (${step})) {`);
+      }
+      indentStack.push(indent + 1);
+      continue;
+    }
+    const forInMatch = cleaned.match(/^for\s+(\w+)\s+in\s+(.+):$/);
+    if (forInMatch) {
+      out.push(`for (const ${forInMatch[1]} of (${rewriteExpr(forInMatch[2], inFunc)})) {`);
+      indentStack.push(indent + 1);
+      continue;
+    }
+
+    const stmt = rewriteExpr(cleaned, inFunc);
+    if (stmt) out.push(`${stmt};`);
+  }
+
+  closeIndentsTo(0);
+
+  if (hasProcess || hasPhysics) {
+    out.push('function onUpdate(self, dt) {');
+    if (hasPhysics) out.push('  _gd_physics(self, dt);');
+    if (hasProcess) out.push('  _gd_process(self, dt);');
+    out.push('}');
+  }
+
+  return out.join('\n');
+}
+
 export function compileScriptAsset(
   script: ScriptAsset,
   api: ScriptEngineAPI
 ): { instance: ScriptRuntimeInstance | null; error: string | null } {
   try {
     const jsCode =
-      script.language === 'csharp' ? transpileCSharpToJS(script.code) : script.code;
+      script.language === 'gdscript'
+        ? transpileGDScriptToJS(script.code)
+        : script.language === 'csharp'
+        ? transpileCSharpToJS(script.code)
+        : script.code;
 
     const wrapped = `
       "use strict";

@@ -109,6 +109,8 @@ export function loadDockLayout(): DockLayoutMap {
         merged[key] = { ...DEFAULT_DOCK_LAYOUT[key], ...parsed[key] };
       }
     });
+    // Always start with Arquivos (assets) collapsed until the user opens it
+    merged.assets = { ...merged.assets, open: false, minimized: false };
     return merged;
   } catch {
     return DEFAULT_DOCK_LAYOUT;

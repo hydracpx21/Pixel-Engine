@@ -12,10 +12,21 @@ export type GeometryKind =
   | 'composite_crate'
   | 'composite_crystal'
   | 'composite_tree'
+  | 'composite_car'
+  | 'composite_door'
+  | 'composite_stairs'
   | 'sprite2d'
   | 'imported_model';
 
 export type ModelFormat = 'fbx' | 'obj' | 'gltf' | 'glb';
+
+export type MetricScaleCategory =
+  | 'auto'
+  | 'humanoid'
+  | 'car'
+  | 'door'
+  | 'stairs'
+  | 'generic';
 
 export interface ModelAsset {
   id: string;
@@ -29,6 +40,24 @@ export interface ModelAsset {
   boneNames?: string[];
   animationClipNames?: string[];
   resourcePath?: string; // e.g. res://models/character.glb
+  /** Raw unscaled bounding box size in original model file units */
+  rawBoundsSize?: Vec3Tuple;
+  /** Final real-world dimensions in meters after metricScaleFactor */
+  metricBoundsSize?: Vec3Tuple;
+  /** Detected real-world metric scale category */
+  metricCategory?: MetricScaleCategory;
+  /** Multiplier converting source file units into real-world meters */
+  metricScaleFactor?: number;
+  /** Detected riser/step count for stairs models (each step = 0.18m) */
+  detectedStepCount?: number;
+  /** Serialized companion .mtl file content for OBJ models */
+  companionMtlText?: string;
+  /** Normalized texture path / basename -> TextureAsset.id for external dependencies */
+  textureMapIds?: Record<string, string>;
+  /** Automatically extracted/paired MaterialAsset.id per sub-mesh name */
+  defaultSubMeshMaterialIds?: Record<string, string>;
+  /** Primary MaterialAsset.id auto-created from model materials/textures */
+  primaryMaterialId?: string;
 }
 
 export interface TextureAsset {
@@ -83,6 +112,7 @@ export interface MeshRendererComponent {
   useModelMaterials?: boolean;
   normalizeScale?: boolean;
   importScale?: number;
+  metricPreset?: MetricScaleCategory;
   doubleSided?: boolean;
   wireframe?: boolean;
   subMeshMaterials?: Record<string, string>;
@@ -400,7 +430,7 @@ export interface MaterialAsset {
   resourcePath?: string;
 }
 
-export type ScriptLanguage = 'csharp' | 'javascript';
+export type ScriptLanguage = 'gdscript' | 'csharp' | 'javascript';
 
 export interface ScriptAsset {
   id: string;
@@ -575,6 +605,16 @@ export interface BlueprintAsset {
   resourcePath?: string;
 }
 
+export interface ProjectFileEntry {
+  /** Normalized virtual resource path, e.g. res://scenes/main.tscn or res://project.godot */
+  path: string;
+  mimeType: string;
+  encoding: 'utf8' | 'base64';
+  content: string;
+  size: number;
+  updatedAt: string;
+}
+
 export interface ProjectData {
   id: string;
   name: string;
@@ -592,6 +632,8 @@ export interface ProjectData {
   models?: ModelAsset[];
   textures?: TextureAsset[];
   plugins?: EnginePluginAsset[];
+  /** Lossless virtual filesystem preserving every raw file from Godot 4 / .bm imports */
+  projectFiles?: ProjectFileEntry[];
   settings?: ProjectSettings;
 }
 

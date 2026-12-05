@@ -1,8 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Box,
   ChevronDown,
   ChevronRight,
+  Code2,
+  Copy,
   Eye,
   EyeOff,
   FolderOpen,
@@ -19,18 +21,33 @@ import {
   AnimationClipAsset,
   BlueprintAsset,
   ColliderShape,
+  DimensionMode,
   GameObject,
   GeometryKind,
   MaterialAsset,
+  MetricScaleCategory,
   ModelAsset,
+  ScriptAsset,
+  ShaderPreset,
   TextureAsset,
 } from '../types/engine';
 import { createDefaultWorldPartition } from '../engine/worldStreaming';
 import { PixelSelect } from './PixelSelect';
+import { PixelColorPicker } from './PixelColorPicker';
 import {
   createDefaultAnimationPlayer,
   createDefaultAnimationTree,
 } from '../engine/skeletalAnimation';
+import { getGodotNodeClass } from '../engine/bmFormat';
+import { ACCEPTED_MODEL_IMPORT_EXTENSIONS } from '../engine/modelLoader';
+import {
+  computeRealWorldMetricScale,
+  METRIC_PRESET_LABELS,
+} from '../engine/metricScale';
+import {
+  DEFAULT_FRAGMENT_SHADER,
+  DEFAULT_VERTEX_SHADER,
+} from '../engine/templates';
 
 interface InspectorPanelProps {
   selectedObject: GameObject | null;
@@ -40,11 +57,16 @@ interface InspectorPanelProps {
   textures: TextureAsset[];
   animations?: AnimationClipAsset[];
   blueprints?: BlueprintAsset[];
+  scripts?: ScriptAsset[];
+  dimension?: DimensionMode;
   defaultGravityY: number;
   onUpdateObject: (updated: GameObject) => void;
+  onUpdateMaterial?: (updated: MaterialAsset) => void;
+  onCreateMaterial?: (mat: MaterialAsset, assignToSelected?: boolean) => void;
   onImportModelFiles: (files: FileList, attachToSelected?: boolean) => void;
   onImportTextureFiles: (files: FileList, attachToSelected?: boolean) => void;
   onOpenMaterialEditor: (materialId?: string) => void;
+  onOpenScript?: (scriptId: string) => void;
   onOpenAnimationStudio?: () => void;
   onOpenBlueprintEditor?: (blueprintId?: string) => void;
   onClose?: () => void;
@@ -114,11 +136,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   textures,
   animations = [],
   blueprints = [],
+  scripts = [],
+  dimension = '3D',
   defaultGravityY,
   onUpdateObject,
+  onUpdateMaterial,
+  onCreateMaterial,
   onImportModelFiles,
   onImportTextureFiles,
   onOpenMaterialEditor,
+  onOpenScript,
   onOpenAnimationStudio,
   onOpenBlueprintEditor,
   onClose,
@@ -128,6 +155,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const [addCompOpen, setAddCompOpen] = useState(false);
   const [locked, setLocked] = useState(false);
   const [subMeshesOpen, setSubMeshesOpen] = useState(false);
+  const [inlineMatOpen, setInlineMatOpen] = useState(true);
+  const [inlineMatMapsOpen, setInlineMatMapsOpen] = useState(false);
   const [openSections, setOpenSections] = useState({
     transform: true,
     mesh: true,
@@ -150,6 +179,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       | 'animationPlayer'
       | 'animationTree'
       | 'blueprint'
+      | 'script'
   ) => {
     if (!selectedObject || locked) return;
     const copy: GameObject = { ...selectedObject };
@@ -216,9 +246,152 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         blueprintId: blueprints[0]?.id || '',
         enabled: true,
       };
+    } else if (comp === 'script' && !copy.script) {
+      copy.script = {
+        scriptId: scripts[0]?.id || '',
+        enabled: true,
+      };
     }
     onUpdateObject(copy);
     setAddCompOpen(false);
+  };
+
+  const activeMaterial = selectedObject?.mesh
+    ? materials.find((m) => m.id === selectedObject.mesh?.materialId)
+    : undefined;
+
+  // Tracks an in-flight auto-cloned unique material across rapid 60fps drag frames before React re-renders
+  const pendingUniqueMatRef = useRef<{
+    objectId: string;
+    sourceMatId: string;
+    createdMat: MaterialAsset;
+  } | null>(null);
+
+  const isBuiltinBaseMaterial = (matId: string) =>
+    matId === 'mat_arctic_white' ||
+    matId === 'mat_light_gray_floor' ||
+    matId === 'mat_obsidian_metal' ||
+    matId === 'mat_amber_crystal' ||
+    matId === 'mat_timber_crate' ||
+    matId === 'mat_hologram' ||
+    matId.startsWith('mat_pbr_') ||
+    matId.startsWith('mat_shader_');
+
+  const materialSharedCount = useMemo(() => {
+    if (!activeMaterial) return 0;
+    return allObjects.filter((o) => o.mesh?.materialId === activeMaterial.id).length;
+  }, [activeMaterial, allObjects]);
+
+  const shouldAutoIsolateMaterial = Boolean(
+    activeMaterial &&
+      selectedObject?.mesh &&
+      onCreateMaterial &&
+      (isBuiltinBaseMaterial(activeMaterial.id) || materialSharedCount > 1)
+  );
+
+  // Sync/clear pending ref once React switches the object to the newly created unique material
+  if (
+    pendingUniqueMatRef.current &&
+    (!selectedObject ||
+      pendingUniqueMatRef.current.objectId !== selectedObject.id ||
+      activeMaterial?.id === pendingUniqueMatRef.current.createdMat.id)
+  ) {
+    pendingUniqueMatRef.current = null;
+  }
+
+  /**
+   * Updates the selected object's material. When the material is a shared material
+   * (used by another object) or a built-in default template material, it automatically
+   * forks a unique per-object instance so changing one cube's color never alters others
+   * or newly added cubes.
+   */
+  const updateSelectedMaterial = (patch: Partial<MaterialAsset>) => {
+    if (!activeMaterial || !selectedObject?.mesh || locked) return;
+
+    const pending = pendingUniqueMatRef.current;
+    if (
+      pending &&
+      pending.objectId === selectedObject.id &&
+      pending.sourceMatId === activeMaterial.id
+    ) {
+      const merged: MaterialAsset = {
+        ...pending.createdMat,
+        ...patch,
+      };
+      pending.createdMat = merged;
+      onUpdateMaterial?.(merged);
+      return;
+    }
+
+    if (shouldAutoIsolateMaterial && onCreateMaterial) {
+      const uniqueMat: MaterialAsset = {
+        ...activeMaterial,
+        ...patch,
+        id: `mat_inst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: `${selectedObject.name} Material`,
+        uvRepeat: patch.uvRepeat
+          ? { ...patch.uvRepeat }
+          : activeMaterial.uvRepeat
+          ? { ...activeMaterial.uvRepeat }
+          : { x: 1, y: 1 },
+        shaderParams: patch.shaderParams
+          ? { ...patch.shaderParams }
+          : activeMaterial.shaderParams
+          ? { ...activeMaterial.shaderParams }
+          : undefined,
+      };
+      pendingUniqueMatRef.current = {
+        objectId: selectedObject.id,
+        sourceMatId: activeMaterial.id,
+        createdMat: uniqueMat,
+      };
+      onCreateMaterial(uniqueMat, true);
+      return;
+    }
+
+    onUpdateMaterial?.({
+      ...activeMaterial,
+      ...patch,
+    });
+  };
+
+  const handleCreateNewMaterial = () => {
+    if (!selectedObject?.mesh || !onCreateMaterial || locked) return;
+    const newMat: MaterialAsset = {
+      id: `mat_inst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: `${selectedObject.name} Material`,
+      color: '#d8dce3',
+      roughness: 0.45,
+      metalness: 0.08,
+      emissive: '#000000',
+      emissiveIntensity: 0,
+      opacity: 1,
+      clearcoat: 0,
+      wireframe: false,
+      doubleSided: false,
+      envMapIntensity: 1,
+      uvRepeat: { x: 1, y: 1 },
+      shaderPreset: 'standard',
+      vertexShader: DEFAULT_VERTEX_SHADER,
+      fragmentShader: DEFAULT_FRAGMENT_SHADER,
+    };
+    pendingUniqueMatRef.current = null;
+    onCreateMaterial(newMat, true);
+    setInlineMatOpen(true);
+  };
+
+  const handleMakeMaterialUnique = () => {
+    if (!selectedObject?.mesh || !activeMaterial || !onCreateMaterial || locked) return;
+    const clone: MaterialAsset = {
+      ...activeMaterial,
+      id: `mat_inst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: `${selectedObject.name} (Único)`,
+      uvRepeat: activeMaterial.uvRepeat ? { ...activeMaterial.uvRepeat } : { x: 1, y: 1 },
+      shaderParams: activeMaterial.shaderParams ? { ...activeMaterial.shaderParams } : undefined,
+    };
+    pendingUniqueMatRef.current = null;
+    onCreateMaterial(clone, true);
+    setInlineMatOpen(true);
   };
 
   const activeImportedModel =
@@ -244,7 +417,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       <input
         ref={modelInputRef}
         type="file"
-        accept=".fbx,.obj,.gltf,.glb"
+        accept={ACCEPTED_MODEL_IMPORT_EXTENSIONS}
         multiple
         className="hidden"
         onChange={(e) => {
@@ -340,6 +513,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <Unlock className="w-3.5 h-3.5" />
                 )}
               </button>
+            </div>
+
+            <div className="flex items-center justify-between text-[10px] font-mono-tabular text-zinc-400 px-0.5">
+              <span>Classe: {getGodotNodeClass(selectedObject, dimension)}</span>
+              <span className="text-zinc-500 truncate max-w-[120px]">
+                #{selectedObject.id.slice(-6)}
+              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -541,7 +721,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     onClick={() => addComponent('animationPlayer')}
                     className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
                   >
-                    AnimationPlayer (Godot 4)
+                    AnimationPlayer (Timeline & Trilhas)
                   </button>
                 )}
                 {!selectedObject.animationTree && (
@@ -562,13 +742,23 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     Blueprint Visual (UE5 Nós)
                   </button>
                 )}
+                {!selectedObject.script && (
+                  <button
+                    type="button"
+                    onClick={() => addComponent('script')}
+                    className="px-3 py-1.5 text-left hover:bg-white hover:text-[#070709] cursor-pointer"
+                  >
+                    Script (.gd / .cs / .js)
+                  </button>
+                )}
                 {selectedObject.mesh &&
                   selectedObject.rigidbody &&
                   selectedObject.collider &&
                   selectedObject.skeletonRig &&
                   selectedObject.animationPlayer &&
                   selectedObject.animationTree &&
-                  selectedObject.blueprint && (
+                  selectedObject.blueprint &&
+                  selectedObject.script && (
                     <span className="px-3 py-1.5 text-[11px] text-zinc-400">
                       Todos os componentes principais adicionados.
                     </span>
@@ -829,6 +1019,68 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </div>
             )}
 
+            {/* Inline Script Component (.gd / .cs / .js) */}
+            {selectedObject.script && (
+              <div className="mt-2 rounded bg-[#08080B] border border-white/10 p-2.5 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-zinc-200 inline-flex items-center gap-1.5">
+                    <Code2 className="w-3 h-3" />
+                    Script Anexado
+                  </span>
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() =>
+                      onUpdateObject({ ...selectedObject, script: undefined })
+                    }
+                    className="text-zinc-500 hover:text-red-400 cursor-pointer"
+                    title="Remover Script"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+
+                <PixelSelect
+                  disabled={locked}
+                  value={selectedObject.script.scriptId}
+                  onChange={(val) =>
+                    onUpdateObject({
+                      ...selectedObject,
+                      script: {
+                        ...selectedObject.script!,
+                        scriptId: val,
+                      },
+                    })
+                  }
+                  options={
+                    scripts.length > 0
+                      ? scripts.map((s) => ({
+                          value: s.id,
+                          label: `${s.name} [${
+                            s.language === 'gdscript'
+                              ? 'GDScript'
+                              : s.language === 'csharp'
+                              ? 'C#'
+                              : 'JS'
+                          }]`,
+                        }))
+                      : [{ value: '', label: 'Nenhum script no projeto' }]
+                  }
+                  className="w-full h-7 px-2 rounded"
+                />
+
+                {onOpenScript && selectedObject.script.scriptId && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenScript(selectedObject.script!.scriptId)}
+                    className="h-7 px-2 rounded bg-[#16161F] border border-white/15 text-zinc-100 hover:bg-white hover:text-[#070709] text-[11px] font-medium cursor-pointer transition-colors"
+                  >
+                    Editar Script
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Inline Terrain Streaming / World Partition inside Componentes */}
             {selectedObject.terrain && (
               <div className="mt-2 rounded bg-[#08080B] border border-white/10 p-2.5 flex flex-col gap-2">
@@ -998,6 +1250,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         { value: 'torus', label: 'Torus', group: 'Primitivas Geométricas' },
                         { value: 'plane', label: 'Plano', group: 'Primitivas Geométricas' },
                         { value: 'sprite2d', label: 'Sprite 2D', group: 'Primitivas Geométricas' },
+                        { value: 'composite_character', label: 'Personagem (1.80m)', group: 'Prefabs Métricos' },
+                        { value: 'composite_car', label: 'Carro (4.50m)', group: 'Prefabs Métricos' },
+                        { value: 'composite_door', label: 'Porta (2.20m)', group: 'Prefabs Métricos' },
+                        { value: 'composite_stairs', label: 'Escada (0.18m/degrau)', group: 'Prefabs Métricos' },
                       ]}
                       className="flex-1 min-w-0 h-7 px-2 rounded"
                     />
@@ -1005,16 +1261,70 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       type="button"
                       disabled={locked}
                       onClick={() => modelInputRef.current?.click()}
-                      title="Importar Modelo 3D (.fbx, .obj, .gltf, .glb)"
+                      title="Importar Modelo 3D ou ZIP com texturas (.zip, .glb, .gltf, .fbx, .obj, .mtl)"
                       className="w-7 h-7 shrink-0 rounded bg-[#060608] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
                     >
                       <FolderOpen className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  {/* Material selector */}
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-zinc-400 w-16 shrink-0">Material</span>
+                  {/* Material selector + integrated StandardMaterial3D PBR Inspector */}
+                  <div className="flex flex-col gap-2 rounded bg-[#08080C] border border-white/10 p-2">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setInlineMatOpen((v) => !v)}
+                        className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-200 cursor-pointer min-w-0"
+                      >
+                        {inlineMatOpen ? (
+                          <ChevronDown className="w-3 h-3 text-zinc-400 shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-3 h-3 text-zinc-400 shrink-0" />
+                        )}
+                        <span
+                          className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                          style={{ backgroundColor: activeMaterial?.color || '#999999' }}
+                        />
+                        <span className="truncate">Material (PBR)</span>
+                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {onCreateMaterial && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={locked}
+                              onClick={handleCreateNewMaterial}
+                              title="Criar novo StandardMaterial3D"
+                              className="w-6 h-6 rounded bg-[#121218] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                            {activeMaterial && (
+                              <button
+                                type="button"
+                                disabled={locked}
+                                onClick={handleMakeMaterialUnique}
+                                title="Tornar Material Único para este nó"
+                                className="w-6 h-6 rounded bg-[#121218] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
+                              >
+                                <Copy className="w-3 h-3" />
+                              </button>
+                            )}
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenMaterialEditor(selectedObject.mesh?.materialId)
+                          }
+                          title="Abrir Editor GLSL / Shader Completo"
+                          className="w-6 h-6 rounded bg-[#121218] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
+                        >
+                          <Palette className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+
                     <PixelSelect
                       disabled={locked}
                       value={selectedObject.mesh.materialId}
@@ -1032,18 +1342,297 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         value: m.id,
                         label: m.name,
                       }))}
-                      className="flex-1 min-w-0 h-7 px-2 rounded"
+                      className="w-full h-7 px-2 rounded"
                     />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenMaterialEditor(selectedObject.mesh?.materialId)
-                      }
-                      title="Editar Material / Shader"
-                      className="w-7 h-7 shrink-0 rounded bg-[#060608] border border-white/12 hover:border-white/35 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
-                    >
-                      <Palette className="w-3.5 h-3.5" />
-                    </button>
+
+                    {inlineMatOpen && activeMaterial && onUpdateMaterial && (
+                      <div className="flex flex-col gap-2 pt-1.5 border-t border-white/8 text-[11px]">
+                        {shouldAutoIsolateMaterial && (
+                          <div className="text-[10px] text-zinc-400 bg-white/[0.04] border border-white/8 rounded px-2 py-1 leading-tight">
+                            Material isolado automaticamente ao editar este objeto.
+                          </div>
+                        )}
+                        {/* Albedo Color */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400">Albedo</span>
+                          <PixelColorPicker
+                            label="Cor Albedo"
+                            disabled={locked}
+                            value={activeMaterial.color}
+                            showHex
+                            size="sm"
+                            onChange={(hex) => updateSelectedMaterial({ color: hex })}
+                          />
+                        </div>
+
+                        {/* Roughness */}
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center justify-between text-zinc-400">
+                            <span>Roughness</span>
+                            <span className="font-mono-tabular text-zinc-200">
+                              {activeMaterial.roughness.toFixed(2)}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={1}
+                            step={0.01}
+                            disabled={locked}
+                            value={activeMaterial.roughness}
+                            onChange={(e) =>
+                              updateSelectedMaterial({
+                                roughness: parseFloat(e.target.value),
+                              })
+                            }
+                            className="w-full accent-white h-1.5 cursor-pointer"
+                          />
+                        </div>
+
+                        {/* Metallic */}
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center justify-between text-zinc-400">
+                            <span>Metallic</span>
+                            <span className="font-mono-tabular text-zinc-200">
+                              {activeMaterial.metalness.toFixed(2)}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={1}
+                            step={0.01}
+                            disabled={locked}
+                            value={activeMaterial.metalness}
+                            onChange={(e) =>
+                              updateSelectedMaterial({
+                                metalness: parseFloat(e.target.value),
+                              })
+                            }
+                            className="w-full accent-white h-1.5 cursor-pointer"
+                          />
+                        </div>
+
+                        {/* Opacity & Clearcoat */}
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                              <span>Opacidade</span>
+                              <span className="font-mono-tabular text-zinc-200">
+                                {(activeMaterial.opacity ?? 1).toFixed(2)}
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={1}
+                              step={0.02}
+                              disabled={locked}
+                              value={activeMaterial.opacity ?? 1}
+                              onChange={(e) =>
+                                updateSelectedMaterial({
+                                  opacity: parseFloat(e.target.value),
+                                })
+                              }
+                              className="w-full accent-white h-1.5 cursor-pointer"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                              <span>Clearcoat</span>
+                              <span className="font-mono-tabular text-zinc-200">
+                                {(activeMaterial.clearcoat ?? 0).toFixed(2)}
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={1}
+                              step={0.02}
+                              disabled={locked}
+                              value={activeMaterial.clearcoat ?? 0}
+                              onChange={(e) =>
+                                updateSelectedMaterial({
+                                  clearcoat: parseFloat(e.target.value),
+                                })
+                              }
+                              className="w-full accent-white h-1.5 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Emission */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400">Emissão</span>
+                          <div className="flex items-center gap-1.5 flex-1 justify-end">
+                            <PixelColorPicker
+                              label="Cor Emissiva"
+                              disabled={locked}
+                              size="xs"
+                              value={activeMaterial.emissive || '#000000'}
+                              onChange={(hex) =>
+                                updateSelectedMaterial({ emissive: hex })
+                              }
+                            />
+                            <input
+                              type="range"
+                              min={0}
+                              max={3}
+                              step={0.05}
+                              disabled={locked}
+                              value={activeMaterial.emissiveIntensity ?? 0}
+                              onChange={(e) =>
+                                updateSelectedMaterial({
+                                  emissiveIntensity: parseFloat(e.target.value),
+                                })
+                              }
+                              className="w-20 accent-white h-1.5 cursor-pointer"
+                            />
+                            <span className="font-mono-tabular text-[10px] text-zinc-300 w-7 text-right">
+                              {(activeMaterial.emissiveIntensity ?? 0).toFixed(1)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Shader Preset */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400 shrink-0">Shader</span>
+                          <PixelSelect
+                            disabled={locked}
+                            value={activeMaterial.shaderPreset || 'standard'}
+                            onChange={(val) =>
+                              updateSelectedMaterial({
+                                shaderPreset: val as ShaderPreset,
+                              })
+                            }
+                            options={[
+                              { value: 'standard', label: 'Standard PBR' },
+                              { value: 'toon', label: 'Toon / Cel' },
+                              { value: 'fresnel', label: 'Fresnel Rim' },
+                              { value: 'hologram', label: 'Holograma' },
+                              { value: 'lava', label: 'Lava / Fluxo' },
+                              { value: 'dissolve', label: 'Dissolve' },
+                              { value: 'custom', label: 'GLSL Custom' },
+                            ]}
+                            className="flex-1 h-6 px-2 rounded text-[11px]"
+                          />
+                        </div>
+
+                        {/* Flags */}
+                        <div className="flex items-center justify-between text-[10px] text-zinc-300 pt-0.5">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              disabled={locked}
+                              checked={Boolean(activeMaterial.doubleSided)}
+                              onChange={(e) =>
+                                updateSelectedMaterial({
+                                  doubleSided: e.target.checked,
+                                })
+                              }
+                              className="accent-white"
+                            />
+                            Dupla Face
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              disabled={locked}
+                              checked={Boolean(activeMaterial.wireframe)}
+                              onChange={(e) =>
+                                updateSelectedMaterial({
+                                  wireframe: e.target.checked,
+                                })
+                              }
+                              className="accent-white"
+                            />
+                            Wireframe
+                          </label>
+                        </div>
+
+                        {/* Collapsible PBR Maps + UV Tiling */}
+                        <button
+                          type="button"
+                          onClick={() => setInlineMatMapsOpen((v) => !v)}
+                          className="flex items-center gap-1 text-[10px] text-zinc-400 hover:text-white pt-1 border-t border-white/8 cursor-pointer"
+                        >
+                          {inlineMatMapsOpen ? (
+                            <ChevronDown className="w-3 h-3" />
+                          ) : (
+                            <ChevronRight className="w-3 h-3" />
+                          )}
+                          Mapas PBR & UV Repeat
+                        </button>
+                        {inlineMatMapsOpen && (
+                          <div className="flex flex-col gap-1.5 pl-1">
+                            {(
+                              [
+                                { key: 'mapTextureId', label: 'Albedo Map' },
+                                { key: 'normalMapTextureId', label: 'Normal Map' },
+                                { key: 'roughnessMapTextureId', label: 'Roughness' },
+                                { key: 'metalnessMapTextureId', label: 'Metallic' },
+                              ] as const
+                            ).map((slot) => (
+                              <div
+                                key={slot.key}
+                                className="flex items-center justify-between gap-1.5"
+                              >
+                                <span className="text-[10px] text-zinc-400 w-16 shrink-0">
+                                  {slot.label}
+                                </span>
+                                <PixelSelect
+                                  disabled={locked}
+                                  value={activeMaterial[slot.key] || ''}
+                                  onChange={(val) =>
+                                    updateSelectedMaterial({
+                                      [slot.key]: val || undefined,
+                                    })
+                                  }
+                                  options={[
+                                    { value: '', label: 'Nenhum' },
+                                    ...textures.map((t) => ({
+                                      value: t.id,
+                                      label: t.name,
+                                    })),
+                                  ]}
+                                  className="flex-1 h-6 px-1.5 rounded text-[10px]"
+                                />
+                              </div>
+                            ))}
+                            <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                              <NumberField
+                                label="UV X"
+                                step={0.25}
+                                disabled={locked}
+                                value={activeMaterial.uvRepeat?.x ?? 1}
+                                onChange={(val) =>
+                                  updateSelectedMaterial({
+                                    uvRepeat: {
+                                      x: Math.max(0.1, val),
+                                      y: activeMaterial.uvRepeat?.y ?? 1,
+                                    },
+                                  })
+                                }
+                              />
+                              <NumberField
+                                label="UV Y"
+                                step={0.25}
+                                disabled={locked}
+                                value={activeMaterial.uvRepeat?.y ?? 1}
+                                onChange={(val) =>
+                                  updateSelectedMaterial({
+                                    uvRepeat: {
+                                      x: activeMaterial.uvRepeat?.x ?? 1,
+                                      y: Math.max(0.1, val),
+                                    },
+                                  })
+                                }
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Texture selector + import */}
@@ -1137,7 +1726,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </label>
 
                       <label className="flex items-center justify-between text-zinc-300 cursor-pointer">
-                        <span>Ajustar Escala Auto (2m)</span>
+                        <span>Escala Métrica Real (m)</span>
                         <input
                           type="checkbox"
                           disabled={locked}
@@ -1154,6 +1743,83 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           className="accent-white"
                         />
                       </label>
+
+                      {selectedObject.mesh.normalizeScale !== false && (
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-[11px] text-zinc-400 w-16 shrink-0">
+                            Padrão
+                          </span>
+                          <PixelSelect
+                            disabled={locked}
+                            value={selectedObject.mesh.metricPreset || 'auto'}
+                            onChange={(val) =>
+                              onUpdateObject({
+                                ...selectedObject,
+                                mesh: {
+                                  ...selectedObject.mesh!,
+                                  metricPreset: val as MetricScaleCategory,
+                                },
+                              })
+                            }
+                            options={(
+                              Object.keys(METRIC_PRESET_LABELS) as MetricScaleCategory[]
+                            ).map((key) => ({
+                              value: key,
+                              label: METRIC_PRESET_LABELS[key],
+                            }))}
+                            className="flex-1 min-w-0 h-6 px-1.5 rounded text-[11px]"
+                          />
+                        </div>
+                      )}
+
+                      {(() => {
+                        const raw = activeImportedModel.rawBoundsSize;
+                        const impScale = selectedObject.mesh!.importScale ?? 1;
+                        const sc = selectedObject.transform.scale;
+                        const computed = raw
+                          ? selectedObject.mesh!.normalizeScale !== false
+                            ? computeRealWorldMetricScale(
+                                selectedObject.mesh!.metricPreset || 'auto',
+                                raw,
+                                activeImportedModel.format,
+                                {
+                                  detectedCategory: activeImportedModel.metricCategory,
+                                  stepCount: activeImportedModel.detectedStepCount,
+                                }
+                              )
+                            : {
+                                targetSize: raw,
+                                summary: 'Escala original',
+                              }
+                          : activeImportedModel.metricBoundsSize
+                            ? {
+                                targetSize: activeImportedModel.metricBoundsSize,
+                                summary:
+                                  activeImportedModel.metricCategory &&
+                                  activeImportedModel.metricCategory !== 'generic'
+                                    ? METRIC_PRESET_LABELS[activeImportedModel.metricCategory]
+                                    : 'Métrico',
+                              }
+                            : null;
+                        if (!computed) return null;
+                        const dx = (computed.targetSize.x * impScale * Math.abs(sc.x)).toFixed(2);
+                        const dy = (computed.targetSize.y * impScale * Math.abs(sc.y)).toFixed(2);
+                        const dz = (computed.targetSize.z * impScale * Math.abs(sc.z)).toFixed(2);
+                        const texCount = activeImportedModel.textureMapIds
+                          ? new Set(Object.values(activeImportedModel.textureMapIds)).size
+                          : 0;
+                        return (
+                          <div className="flex items-center justify-between text-[10px] font-mono-tabular text-zinc-400 bg-[#0B0B10] border border-white/8 rounded px-2 py-1">
+                            <span>
+                              {dx}×{dy}×{dz}m
+                            </span>
+                            <span className="text-zinc-500 truncate ml-2">
+                              {texCount > 0 ? `${texCount} tex · ` : ''}
+                              {computed.summary}
+                            </span>
+                          </div>
+                        );
+                      })()}
 
                       <div className="flex items-center justify-between text-zinc-300">
                         <label className="flex items-center gap-1.5 cursor-pointer">

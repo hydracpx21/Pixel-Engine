@@ -614,217 +614,43 @@ export const ProjectCreationIntro: React.FC<{
 };
 
 /* -------------------------------------------------------------------------- */
-/* 3. EDITOR RESOURCE LOADING INTRO — 10 SEGUNDOS                             */
+/* 3. EDITOR LOADING INTRO — SOMENTE NOME DA ENGINE                           */
 /* -------------------------------------------------------------------------- */
 export const EditorResourcesIntro: React.FC<{
   project: ProjectData;
   onComplete: () => void;
-}> = ({ project, onComplete }) => {
-  const { elapsedSec, totalSec, progress } = useExactTimer(10000, onComplete);
-
-  const activeScene =
-    project.scenes.find((s) => s.id === project.activeSceneId) ??
-    project.scenes[0];
-  const objectCount = activeScene?.objects.length ?? 0;
-  const materialCount = project.materials.length;
-  const scriptCount = project.scripts.length;
-  const modelCount = project.models?.length ?? 0;
-  const textureCount = project.textures?.length ?? 0;
-
-  const stages = [
-    {
-      time: 0,
-      label: 'Inicializando RenderServer WebGL2 / Forward+ HDR',
-      detail: 'Pipeline de iluminação clusterizada e tone mapping',
-    },
-    {
-      time: 2.0,
-      label: 'Compilando shaders PBR e mapas de sombras dinâmicas',
-      detail: `${materialCount} materiais carregados na GPU`,
-    },
-    {
-      time: 4.0,
-      label: 'Indexando modelos 3D (FBX/OBJ/GLTF/GLB) e texturas',
-      detail: `${modelCount} modelos · ${textureCount} texturas · ${objectCount} objetos`,
-    },
-    {
-      time: 6.2,
-      label: 'Preparando física AABB/Esfera e runtime C# / JavaScript',
-      detail: `${scriptCount} scripts prontos para compilação`,
-    },
-    {
-      time: 8.2,
-      label: 'Montando Hierarquia, Inspetor e Viewport do Editor',
-      detail: `${project.name} · ${project.dimension}`,
-    },
-  ];
-
-  const activeIdx = stages.reduce(
-    (acc, stage, idx) => (elapsedSec >= stage.time ? idx : acc),
-    0
-  );
+}> = ({ onComplete }) => {
+  const reducedMotion = useReducedMotion();
+  useExactTimer(2600, onComplete);
 
   return (
-    <div className="h-[100dvh] w-full bg-[#050507] text-zinc-100 overflow-x-hidden overflow-y-auto md:overflow-hidden select-none pt-safe pb-safe">
-      <div className="min-h-full md:h-full w-full flex flex-col justify-between px-4 py-5 sm:px-8 lg:px-12 lg:py-8 relative overflow-hidden">
-        <div
-          className="absolute inset-0 pointer-events-none opacity-25"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
-        />
+    <div className="h-[100dvh] w-full bg-[#050507] text-white overflow-hidden select-none flex items-center justify-center relative pt-safe pb-safe">
+      <motion.div
+        className="absolute inset-0 pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.9, ease: 'easeOut' }}
+        style={{
+          background:
+            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.015) 32%, rgba(5,5,7,0) 64%)',
+        }}
+      />
 
-        {/* Header */}
-        <header className="relative z-10 flex items-center justify-between border-b border-white/10 pb-3 sm:pb-4 text-xs">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <PixelLogoMark className="w-4 h-4 text-white shrink-0" />
-            <span className="font-display font-semibold text-white tracking-wide truncate">
-              PIXEL ENGINE
-            </span>
-            <span className="hidden sm:inline text-zinc-600">·</span>
-            <span className="hidden sm:inline text-zinc-300">
-              Carregando Recursos do Editor
-            </span>
-          </div>
-          <div className="font-mono-tabular text-zinc-400 shrink-0">
-            <span>{elapsedSec.toFixed(1)}s</span>
-            <span className="text-zinc-600"> / </span>
-            <span>{totalSec.toFixed(1)}s</span>
-          </div>
-        </header>
-
-        {/* Center Responsive Resource Loader */}
-        <main className="relative z-10 flex-1 flex flex-col lg:flex-row items-stretch lg:items-center gap-5 lg:gap-10 py-4 sm:py-6">
-          {/* Left Identity & Project Summary */}
-          <section className="w-full lg:w-[380px] shrink-0 p-5 sm:p-7 rounded-2xl bg-[#0B0B0E] border border-white/12 space-y-5">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white text-[#070709] flex items-center justify-center shrink-0">
-                <PixelLogoMark className="w-7 h-7 sm:w-8 sm:h-8" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  Abrindo Estúdio
-                </div>
-                <h1 className="font-display text-2xl font-bold text-white truncate">
-                  {project.name}
-                </h1>
-                <div className="text-xs text-zinc-400">
-                  Modo {project.dimension} · {project.settings?.targetFps ?? 60}{' '}
-                  FPS
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/10 text-xs">
-              <div className="p-3 rounded-lg bg-[#070709] border border-white/8">
-                <div className="text-zinc-500">Objetos na Cena</div>
-                <div className="font-mono-tabular text-lg font-semibold text-white mt-0.5">
-                  {objectCount}
-                </div>
-              </div>
-              <div className="p-3 rounded-lg bg-[#070709] border border-white/8">
-                <div className="text-zinc-500">Materiais PBR</div>
-                <div className="font-mono-tabular text-lg font-semibold text-white mt-0.5">
-                  {materialCount}
-                </div>
-              </div>
-              <div className="p-3 rounded-lg bg-[#070709] border border-white/8">
-                <div className="text-zinc-500">Modelos & Texturas</div>
-                <div className="font-mono-tabular text-lg font-semibold text-white mt-0.5">
-                  {modelCount + textureCount}
-                </div>
-              </div>
-              <div className="p-3 rounded-lg bg-[#070709] border border-white/8">
-                <div className="text-zinc-500">Scripts C# / JS</div>
-                <div className="font-mono-tabular text-lg font-semibold text-white mt-0.5">
-                  {scriptCount}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Right Live Subsystem Checklist */}
-          <section className="flex-1 space-y-3">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-xs uppercase tracking-wider text-zinc-500 font-semibold">
-                Recursos da Engine em Carregamento
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                <Cpu className="w-3.5 h-3.5 text-white" />
-                Forward+ WebGL2
-              </span>
-            </div>
-
-            {stages.map((stage, idx) => {
-              const isDone = idx < activeIdx || progress >= 0.995;
-              const isCurrent = idx === activeIdx && progress < 0.995;
-              return (
-                <motion.div
-                  key={stage.label}
-                  initial={{ opacity: 0.4 }}
-                  animate={{ opacity: isDone || isCurrent ? 1 : 0.36 }}
-                  transition={{ duration: 0.3 }}
-                  className={`p-4 rounded-xl border flex items-center justify-between gap-4 ${
-                    isCurrent
-                      ? 'bg-white/6 border-white/30'
-                      : isDone
-                      ? 'bg-[#0B0B0E] border-white/12'
-                      : 'bg-[#08080B] border-white/6'
-                  }`}
-                >
-                  <div className="space-y-0.5 min-w-0">
-                    <div
-                      className={`text-sm truncate ${
-                        isCurrent
-                          ? 'text-white font-semibold'
-                          : isDone
-                          ? 'text-zinc-200 font-medium'
-                          : 'text-zinc-500'
-                      }`}
-                    >
-                      {stage.label}
-                    </div>
-                    <div className="text-xs text-zinc-400 truncate">
-                      {stage.detail}
-                    </div>
-                  </div>
-                  <div className="shrink-0 flex items-center gap-2 text-xs font-mono-tabular">
-                    {isDone ? (
-                      <span className="w-6 h-6 rounded-md bg-white text-[#070709] flex items-center justify-center">
-                        <Check className="w-3.5 h-3.5" />
-                      </span>
-                    ) : isCurrent ? (
-                      <span className="text-white">Carregando</span>
-                    ) : (
-                      <span className="text-zinc-600">Fila</span>
-                    )}
-                  </div>
-                </motion.div>
-              );
-            })}
-          </section>
-        </main>
-
-        {/* Bottom Progress Rail */}
-        <footer className="relative z-10 space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-zinc-300 font-medium">
-              {stages[activeIdx]?.label}
-            </span>
-            <span className="font-mono-tabular text-white font-semibold">
-              {Math.round(progress * 100)}%
-            </span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full bg-white transition-none"
-              style={{ width: `${(progress * 100).toFixed(2)}%` }}
-            />
-          </div>
-        </footer>
-      </div>
+      <motion.div
+        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 flex flex-col items-center justify-center px-6 text-center"
+      >
+        <motion.h1
+          initial={reducedMotion ? { opacity: 1 } : { letterSpacing: '0.28em', opacity: 0 }}
+          animate={{ letterSpacing: '0.16em', opacity: 1 }}
+          transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+          className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-white uppercase"
+        >
+          PIXEL ENGINE
+        </motion.h1>
+      </motion.div>
     </div>
   );
 };

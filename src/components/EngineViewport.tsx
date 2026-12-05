@@ -1,11 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as pc from 'playcanvas';
 import {
   AnimationClipAsset,
   BlueprintAsset,
@@ -13,41 +7,49 @@ import {
   DimensionMode,
   EngineViewportMetrics,
   GameObject,
+  MaterialAsset,
   ModelAsset,
   ProjectSettings,
   SceneData,
+  ScriptAsset,
   TerrainBrushMode,
   TextureAsset,
   TransformToolMode,
-  MaterialAsset,
-  ScriptAsset,
 } from '../types/engine';
 import {
-  AnimatedShaderHandle,
-  buildCompositeGeometryNode,
-  buildTerrainMesh,
-  buildThreeMaterial,
-  buildVegetationGroup,
-  buildWaterMesh,
-} from '../engine/threeBuilders';
+  AnimatedPcMaterialHandle,
+  AnimatedVegetationHandle,
+  AnimatedWaterHandle,
+  applyPlayCanvasEnvironment,
+  attachPlayCanvasCamera,
+  attachPlayCanvasLight,
+  attachPlayCanvasMeshVisual,
+  buildTerrainMaterial,
+  buildTerrainPlayCanvasMesh,
+  buildVegetationPlayCanvasEntity,
+  buildWaterPlayCanvasEntity,
+  countPlayCanvasTriangles,
+  createInfiniteFloorEntity,
+  disposePlayCanvasSkyState,
+  drawCameraFrustumHelper,
+  drawColliderWireframe,
+  drawLightHelper,
+  drawPlayCanvasInfiniteGrid,
+  drawSelectionBounds,
+  hexToPcColor,
+  pickPlayCanvasEntity,
+  PlayCanvasSkyState,
+  PlayCanvasWorldStreamer,
+  raycastTerrainHeightmap,
+  resolvePlayCanvasToneMapping,
+} from '../engine/playcanvasRuntime';
 import {
-  buildImportedModelNode,
-  getOrLoadTextureAsset,
-  getOrParseModelAsset,
-} from '../engine/modelLoader';
-import {
-  applyBonePosesToNode,
   blendClipSnapshots,
-  buildRiggedHumanoidNode,
-  buildThreeAnimationClip,
   ClipSampleSnapshot,
   evaluateAnimationTreeWeights,
   sampleClipSnapshotAtTime,
 } from '../engine/skeletalAnimation';
-import {
-  applyBrushToWorldChunks,
-  WorldTerrainStreamer,
-} from '../engine/worldStreaming';
+import { applyBrushToWorldChunks } from '../engine/worldStreaming';
 import {
   compileScriptAsset,
   ScriptGameObjectProxy,
@@ -59,15 +61,6 @@ import {
   raycastPhysicsWorld,
   stepPhysicsWorld,
 } from '../engine/physics';
-import {
-  bakeStudioEnvironmentProbe,
-  buildEditorSkyDome,
-  detectWebGL2Hardware,
-  ForwardPlusClusterEngine,
-  getRenderMethodLabel,
-  probeWebGpuAdapter,
-  resolveToneMapping,
-} from '../engine/renderServer';
 
 export interface VirtualTouchInputState {
   moveX: number;
@@ -120,11 +113,76 @@ interface AxisScreenCoords {
   z: { x: number; y: number; z: number };
 }
 
-interface ActiveMixerEntry {
-  entityId: string;
-  mixer: THREE.AnimationMixer;
-  actions: Map<string, THREE.AnimationAction>;
-  currentAction: THREE.AnimationAction | null;
+interface PlayCanvasEngineHandle {
+  app: pc.Application;
+  editorCamEntity: pc.Entity;
+  sceneRoot: pc.Entity;
+  entityMap: Map<string, pc.Entity>;
+  syncScene: () => void;
+  syncGizmo: () => void;
+  syncCameraMode: (dim: DimensionMode) => void;
+  syncActiveCamera: () => void;
+  focusObject: (id: string) => void;
+  frameSceneBounds: () => void;
+  snapAxis: (axis: 'x' | 'y' | 'z') => void;
+  startPlay: () => void;
+  stopPlay: () => void;
+}
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+function deepCloneObjects(objs: GameObject[]): GameObject[] {
+  return JSON.parse(JSON.stringify(objs)) as GameObject[];
+}
+
+function applySnapshotToPlayCanvasEntity(
+  obj: GameObject,
+  entity: pc.Entity,
+  boneMap: Map<string, pc.Entity> | undefined,
+  snap: ClipSampleSnapshot
+): void {
+  if (snap.position) {
+    obj.transform.position = { ...snap.position };
+    entity.setLocalPosition(snap.position.x, snap.position.y, snap.position.z);
+  }
+  if (snap.rotation) {
+    obj.transform.rotation = { ...snap.rotation };
+    entity.setLocalEulerAngles(snap.rotation.x, snap.rotation.y, snap.rotation.z);
+  }
+  if (snap.scale) {
+    obj.transform.scale = { ...snap.scale };
+    entity.setLocalScale(snap.scale.x, snap.scale.y, snap.scale.z);
+  }
+  if (snap.bonePoses && boneMap) {
+    for (const [boneName, pose] of Object.entries(snap.bonePoses)) {
+      const boneEnt = boneMap.get(boneName);
+      if (!boneEnt) continue;
+      boneEnt.setLocalEulerAngles(
+        pose.rotation.x,
+        pose.rotation.y,
+        pose.rotation.z
+      );
+      if (pose.position) {
+        boneEnt.setLocalPosition(
+          pose.position.x,
+          pose.position.y,
+          pose.position.z
+        );
+      }
+    }
+  }
+  if (snap.properties) {
+    for (const [propPath, val] of Object.entries(snap.properties)) {
+      if (propPath.includes('light.intensity') && entity.light && typeof val === 'number') {
+        entity.light.intensity = Math.max(0, val);
+      } else if (propPath.includes('active') && typeof val === 'boolean') {
+        obj.active = val;
+        entity.enabled = val;
+      }
+    }
+  }
 }
 
 export const EngineViewport: React.FC<EngineViewportProps> = ({
@@ -159,12 +217,14 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
   onMetrics,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [webglError, setWebglError] = useState<string | null>(null);
+  const engineRef = useRef<PlayCanvasEngineHandle | null>(null);
+  const wasPlayingRef = useRef<boolean>(false);
+
+  const [gpuError, setGpuError] = useState<string | null>(null);
   const [hudStats, setHudStats] = useState({
     fps: 60,
     drawCalls: 0,
-    clusters: 0,
-    backend: 'Forward+ HDR',
+    backend: 'PlayCanvas',
     activeChunks: 0,
     lodSummary: '',
   });
@@ -174,7 +234,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
     z: { x: -12, y: 12, z: 1 },
   });
 
-  // Refs for latest React props inside stable WebGL loop
+  // Stable refs for live access inside PlayCanvas app.on('update') loop
   const propsRef = useRef({
     sceneData,
     materials,
@@ -232,1057 +292,648 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
     onMetrics,
   };
 
-  // Three.js persistent refs
-  const threeRef = useRef<{
-    renderer: THREE.WebGLRenderer;
-    scene: THREE.Scene;
-    perspCam: THREE.PerspectiveCamera;
-    orthoCam: THREE.OrthographicCamera;
-    gameCam: THREE.PerspectiveCamera;
-    activeCam: THREE.Camera;
-    orbit: OrbitControls;
-    transformCtrl: TransformControls;
-    rootGroup: THREE.Group;
-    envGroup: THREE.Group;
-    gridHelper: THREE.GridHelper;
-    objectMap: Map<string, THREE.Object3D>;
-    animatedHandles: AnimatedShaderHandle[];
-    mixers: Map<string, ActiveMixerEntry>;
-    worldStreamer: WorldTerrainStreamer | null;
-    worldStreamerTerrainId: string | null;
-    isSoftwareGl: boolean;
-    terrainMesh: THREE.Mesh | null;
-    terrainObjId: string | null;
-    focusObject: (id: string) => void;
-    snapAxis: (axis: 'x' | 'y' | 'z') => void;
-  } | null>(null);
-
-  // Sync scene graph whenever editor data changes (when NOT playing)
-  const syncSceneRef = useRef<() => void>(() => {});
-
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    // Detect software WebGL cleanly
-    const isSoftwareGl = (() => {
-      try {
-        const probe = document.createElement('canvas').getContext('webgl2');
-        if (!probe) return true;
-        const ext = probe.getExtension('WEBGL_debug_renderer_info');
-        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
-        const gpu = String(probe.getParameter(param));
-        probe.getExtension('WEBGL_lose_context')?.loseContext();
-        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-      } catch {
-        return true;
-      }
-    })();
-
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl && propsRef.current.projectSettings.antialias,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      setWebglError('WebGL indisponível neste navegador.');
-      return;
-    }
-
     let disposed = false;
-    const gpuInitial = detectWebGL2Hardware(renderer);
-    let gpuInfo = gpuInitial;
-    void probeWebGpuAdapter(gpuInitial).then((resolved) => {
-      if (!disposed) {
-        gpuInfo = resolved;
-      }
-    });
+    let cleanupFn: (() => void) | null = null;
 
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = resolveToneMapping(
-      propsRef.current.projectSettings.toneMapping
-    );
-    renderer.toneMappingExposure = 1.05;
-    renderer.setPixelRatio(
-      isSoftwareGl
-        ? 1
-        : Math.min(
-            window.devicePixelRatio,
-            propsRef.current.projectSettings.pixelRatio
-          )
-    );
-    renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const initWidth = Math.max(1, container.clientWidth);
-    const initHeight = Math.max(1, container.clientHeight);
-    renderer.setSize(initWidth, initHeight, false);
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.touchAction = 'none';
+    const canvas = document.createElement('canvas');
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    canvas.style.touchAction = 'none';
+    canvas.style.outline = 'none';
+    canvas.tabIndex = 0;
     container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.appendChild(canvas);
 
-    const handleContextLost = (e: Event) => {
-      e.preventDefault();
-      setWebglError('Contexto WebGL perdido. Restaurando...');
-    };
-    const handleContextRestored = () => {
-      setWebglError(null);
-    };
-    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
-    renderer.domElement.addEventListener(
-      'webglcontextrestored',
-      handleContextRestored
-    );
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#191f2a');
-    let currentEnvTexture: THREE.Texture | null = null;
-    let lastSkyProbeKey = '';
-
-    const aspect = initWidth / initHeight;
-
-    const perspCam = new THREE.PerspectiveCamera(52, aspect, 0.1, 14000);
-    perspCam.position.set(10, 7, 13);
-
-    const gameCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 14000);
-    gameCam.position.set(0, 6, 14);
-
-    const orthoSize = 9;
-    const orthoCam = new THREE.OrthographicCamera(
-      -orthoSize * aspect,
-      orthoSize * aspect,
-      orthoSize,
-      -orthoSize,
-      0.1,
-      400
-    );
-    orthoCam.position.set(0, 1.5, 22);
-
-    const activeCam: THREE.Camera =
-      propsRef.current.dimension === '2D' ? orthoCam : perspCam;
-
-    const orbit = new OrbitControls(activeCam, renderer.domElement);
-    orbit.enableDamping = !isSoftwareGl;
-    orbit.dampingFactor = 0.08;
-    orbit.enablePan = true;
-    orbit.enableZoom = true;
-    orbit.enableRotate = propsRef.current.dimension === '3D';
-    orbit.touches = {
-      ONE: propsRef.current.dimension === '3D' ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
-      TWO: THREE.TOUCH.DOLLY_PAN,
-    };
-    orbit.minDistance = 1.2;
-    orbit.maxDistance = 5000;
-    orbit.target.set(0, 0.8, 0);
-    orbit.update();
-
-    const transformCtrl = new TransformControls(activeCam, renderer.domElement);
-    transformCtrl.setSize(0.9);
-    const gizmoHelper = transformCtrl.getHelper();
-    scene.add(gizmoHelper);
-
-    const envGroup = new THREE.Group();
-    const rootGroup = new THREE.Group();
-    scene.add(envGroup);
-    scene.add(rootGroup);
-
-    // Procedural visible studio horizon sky dome
-    const skyDome = buildEditorSkyDome(5500);
-    scene.add(skyDome);
-
-    // Two-tier crisp reference grid + world origin axis helper
-    const gridHelper = new THREE.GridHelper(120, 120, '#64748b', '#2b3242');
-    gridHelper.position.y = 0.005;
-    if (Array.isArray(gridHelper.material)) {
-      gridHelper.material.forEach((m) => {
-        m.transparent = true;
-        m.opacity = 0.55;
-      });
-    } else {
-      gridHelper.material.transparent = true;
-      gridHelper.material.opacity = 0.55;
-    }
-
-    const majorGrid = new THREE.GridHelper(120, 24, '#94a3b8', '#475569');
-    majorGrid.position.y = 0.01;
-    if (Array.isArray(majorGrid.material)) {
-      majorGrid.material.forEach((m) => {
-        m.transparent = true;
-        m.opacity = 0.65;
-      });
-    } else {
-      majorGrid.material.transparent = true;
-      majorGrid.material.opacity = 0.65;
-    }
-    gridHelper.add(majorGrid);
-
-    const worldAxes = new THREE.AxesHelper(3.0);
-    worldAxes.position.y = 0.02;
-    gridHelper.add(worldAxes);
-    scene.add(gridHelper);
-
-    const objectMap = new Map<string, THREE.Object3D>();
-    const animatedHandles: AnimatedShaderHandle[] = [];
-    const mixers = new Map<string, ActiveMixerEntry>();
-    const clusterEngine = new ForwardPlusClusterEngine();
-
-    // Optional Bloom HDR Post-Processing (samples: 0 to prevent WebGL2 MSAA+HalfFloat black-FBO errors)
-    let hdrPipelineValid = gpuInitial.hdrFloatSupport && !isSoftwareGl;
-    const hdrTarget = new THREE.WebGLRenderTarget(initWidth, initHeight, {
-      type: hdrPipelineValid ? THREE.HalfFloatType : THREE.UnsignedByteType,
-      samples: 0,
-    });
-    const composer = new EffectComposer(renderer, hdrTarget);
-    composer.setPixelRatio(
-      isSoftwareGl
-        ? 1
-        : Math.min(window.devicePixelRatio, propsRef.current.projectSettings.pixelRatio)
-    );
-    composer.setSize(initWidth, initHeight);
-
-    const renderPass = new RenderPass(scene, activeCam);
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(initWidth, initHeight),
-      propsRef.current.projectSettings.bloomIntensity,
-      0.45,
-      propsRef.current.projectSettings.bloomThreshold
-    );
-    const outputPass = new OutputPass();
-
-    composer.addPass(renderPass);
-    composer.addPass(bloomPass);
-    composer.addPass(outputPass);
-
-    if (hdrPipelineValid) {
+    async function bootPlayCanvas() {
+      const p0 = propsRef.current;
+      let device: pc.GraphicsDevice;
       try {
-        renderer.setRenderTarget(hdrTarget);
-        const gl = renderer.getContext();
-        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-        if (status !== gl.FRAMEBUFFER_COMPLETE) {
-          hdrPipelineValid = false;
+        device = await pc.createGraphicsDevice(canvas, {
+          deviceTypes: [pc.DEVICETYPE_WEBGPU, pc.DEVICETYPE_WEBGL2],
+          antialias: p0.projectSettings.antialias !== false,
+          alpha: false,
+          depth: true,
+          stencil: true,
+          powerPreference: 'high-performance',
+        });
+      } catch (err) {
+        if (!disposed) {
+          setGpuError(
+            `Falha ao inicializar PlayCanvas (WebGPU/WebGL 2): ${
+              err instanceof Error ? err.message : String(err)
+            }`
+          );
         }
-        renderer.setRenderTarget(null);
-      } catch {
-        hdrPipelineValid = false;
-        renderer.setRenderTarget(null);
-      }
-    }
-
-    transformCtrl.addEventListener('dragging-changed', (ev) => {
-      orbit.enabled = !ev.value;
-      if (!ev.value) {
-        const obj3d = transformCtrl.object;
-        const id = obj3d?.userData?.entityId as string | undefined;
-        if (obj3d && id) {
-          propsRef.current.onUpdateTransform(id, {
-            position: {
-              x: Number(obj3d.position.x.toFixed(3)),
-              y: Number(obj3d.position.y.toFixed(3)),
-              z: Number(obj3d.position.z.toFixed(3)),
-            },
-            rotation: {
-              x: Number(THREE.MathUtils.radToDeg(obj3d.rotation.x).toFixed(2)),
-              y: Number(THREE.MathUtils.radToDeg(obj3d.rotation.y).toFixed(2)),
-              z: Number(THREE.MathUtils.radToDeg(obj3d.rotation.z).toFixed(2)),
-            },
-            scale: {
-              x: Number(obj3d.scale.x.toFixed(3)),
-              y: Number(obj3d.scale.y.toFixed(3)),
-              z: Number(obj3d.scale.z.toFixed(3)),
-            },
-          });
-        }
-      }
-    });
-
-    const registerEntityMixer = (
-      obj: GameObject,
-      targetRoot: THREE.Object3D,
-      embeddedClips: THREE.AnimationClip[] = []
-    ) => {
-      const mixer = new THREE.AnimationMixer(targetRoot);
-      const actions = new Map<string, THREE.AnimationAction>();
-
-      for (const ec of embeddedClips) {
-        const act = mixer.clipAction(ec);
-        actions.set(ec.name, act);
+        return;
       }
 
-      for (const clipAsset of propsRef.current.animations || []) {
-        const threeClip = buildThreeAnimationClip(clipAsset);
-        const act = mixer.clipAction(threeClip);
-        act.setLoop(
-          clipAsset.loop ? THREE.LoopRepeat : THREE.LoopOnce,
-          clipAsset.loop ? Infinity : 1
+      if (disposed) {
+        device.destroy();
+        return;
+      }
+
+      const app = new pc.Application(canvas, {
+        graphicsDevice: device,
+        mouse: new pc.Mouse(canvas),
+        touch: new pc.TouchDevice(canvas),
+        keyboard: new pc.Keyboard(window),
+      });
+
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        p0.projectSettings.pixelRatio || 1.5
+      );
+      device.maxPixelRatio = dpr;
+      app.setCanvasFillMode(pc.FILLMODE_NONE);
+      app.setCanvasResolution(pc.RESOLUTION_AUTO);
+
+      const resizeToContainer = () => {
+        if (disposed || !container) return;
+        const rect = container.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(
+          window.devicePixelRatio || 1,
+          propsRef.current.projectSettings.pixelRatio || 1.5
         );
-        act.clampWhenFinished = !clipAsset.loop;
-        actions.set(clipAsset.id, act);
-        actions.set(clipAsset.name, act);
+        device.maxPixelRatio = nextDpr;
+        canvas.width = Math.max(1, Math.floor(w * nextDpr));
+        canvas.height = Math.max(1, Math.floor(h * nextDpr));
+        app.resizeCanvas(w, h);
+      };
+      resizeToContainer();
+
+      const isWebGpu = Boolean((device as unknown as { isWebGPU?: boolean }).isWebGPU);
+      let gpuRendererName = isWebGpu ? 'WebGPU Hardware' : 'WebGL 2';
+      try {
+        if (!isWebGpu && 'gl' in device) {
+          const gl = (device as unknown as { gl?: WebGL2RenderingContext }).gl;
+          const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
+          if (dbg && gl) {
+            const raw = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+            if (typeof raw === 'string' && raw.trim()) {
+              gpuRendererName = raw.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 48);
+            }
+          }
+        }
+      } catch {
+        // Ignore privacy-masked renderer info
       }
+      const backendShort = isWebGpu ? 'PlayCanvas · WebGPU' : 'PlayCanvas · WebGL 2';
 
-      let currentAction: THREE.AnimationAction | null = null;
-      const allAnims = propsRef.current.animations || [];
+      // Create official Gizmo overlay layer
+      const gizmoLayer = pc.Gizmo.createLayer(app);
 
-      if (obj.animationTree?.enabled && obj.animationTree.active) {
-        const weights = evaluateAnimationTreeWeights(obj.animationTree, allAnims);
-        weights.forEach((w, idx) => {
-          const act = actions.get(w.clipId);
-          if (act) {
-            act.enabled = true;
-            act.setEffectiveWeight(w.weight);
-            act.setEffectiveTimeScale(w.speed || 1);
-            act.play();
-            if (idx === 0) currentAction = act;
+      // Editor Camera Entity (shared across 3D perspective & 2D orthographic modes)
+      const editorCamEntity = new pc.Entity('__PixelEditorCamera__');
+      editorCamEntity.addComponent('camera', {
+        clearColor: hexToPcColor('#d4e4f3'),
+        projection:
+          p0.dimension === '2D'
+            ? pc.PROJECTION_ORTHOGRAPHIC
+            : pc.PROJECTION_PERSPECTIVE,
+        fov: 52,
+        orthoHeight: 7.5,
+        nearClip: 0.1,
+        farClip: 1200,
+        toneMapping: resolvePlayCanvasToneMapping(p0.projectSettings.toneMapping),
+        layers: [
+          pc.LAYERID_WORLD,
+          pc.LAYERID_SKYBOX,
+          pc.LAYERID_DEPTH,
+          pc.LAYERID_IMMEDIATE,
+          gizmoLayer.id,
+        ],
+      });
+      app.root.addChild(editorCamEntity);
+
+      // Default daylight sun & sky bounce fill lights (auto-disabled if user adds directional light)
+      const defaultSun = new pc.Entity('__PixelDefaultSun__');
+      defaultSun.addComponent('light', {
+        type: 'directional',
+        color: hexToPcColor('#fff8ec'),
+        intensity: 1.65,
+        castShadows: true,
+        shadowResolution: p0.projectSettings.shadowMapSize || 1024,
+        shadowDistance: 70,
+        shadowBias: 0.25,
+        normalOffsetBias: 0.05,
+        shadowType: pc.SHADOW_PCF3_32F,
+        shadowUpdateMode: pc.SHADOWUPDATE_REALTIME,
+      });
+      app.root.addChild(defaultSun);
+
+      const fillLight = new pc.Entity('__PixelSkyFill__');
+      fillLight.addComponent('light', {
+        type: 'directional',
+        color: hexToPcColor('#a8c9f0'),
+        intensity: 0.52,
+        castShadows: false,
+      });
+      app.root.addChild(fillLight);
+
+      // Infinite light gray shadow-receiving editor floor
+      const { entity: floorEntity, material: floorMat } = createInfiniteFloorEntity(app);
+
+      // Scene Graph Root for all user GameObjects
+      const sceneRoot = new pc.Entity('__PixelSceneRoot__');
+      app.root.addChild(sceneRoot);
+
+      // Official PlayCanvas Transform Gizmos (strictly detached unless an object is selected!)
+      const editorCam = editorCamEntity.camera!;
+      const translateGizmo = new pc.TranslateGizmo(editorCam, gizmoLayer);
+      const rotateGizmo = new pc.RotateGizmo(editorCam, gizmoLayer);
+      const scaleGizmo = new pc.ScaleGizmo(editorCam, gizmoLayer);
+      const allGizmos: pc.TransformGizmo[] = [translateGizmo, rotateGizmo, scaleGizmo];
+
+      for (const g of allGizmos) {
+        g.size = 1.1;
+        g.coordSpace = 'world';
+        // Only primary (left/touch) button may grab gizmo arrows; middle/right always orbit/pan freely
+        g.mouseButtons[0] = true;
+        g.mouseButtons[1] = false;
+        g.mouseButtons[2] = false;
+        g.detach();
+      }
+      scaleGizmo.coordSpace = 'local';
+
+      let gizmoDragging = false;
+      let gizmoPointerDown = false;
+      let gizmoLastEndTime = 0;
+
+      const commitGizmoTransform = () => {
+        const sid = propsRef.current.selectedId;
+        if (!sid) return;
+        const ent = entityMap.get(sid);
+        if (!ent || !ent.parent) return;
+        const lp = ent.getLocalPosition();
+        const lr = ent.getLocalEulerAngles();
+        const ls = ent.getLocalScale();
+        const is2D = propsRef.current.dimension === '2D';
+        propsRef.current.onUpdateTransform(sid, {
+          position: {
+            x: round3(lp.x),
+            y: round3(lp.y),
+            z: is2D ? 0 : round3(lp.z),
+          },
+          rotation: {
+            x: is2D ? 0 : round3(lr.x),
+            y: is2D ? 0 : round3(lr.y),
+            z: round3(lr.z),
+          },
+          scale: {
+            x: Math.max(0.01, round3(ls.x)),
+            y: Math.max(0.01, round3(ls.y)),
+            z: Math.max(0.01, round3(ls.z)),
+          },
+        });
+      };
+
+      for (const g of allGizmos) {
+        // PlayCanvas fires pointer:down for EVERY canvas press while attached — meshInstance is only defined when hitting an arrow handle!
+        g.on('pointer:down', (_x: number, _y: number, meshInstance?: pc.MeshInstance) => {
+          if (meshInstance) {
+            gizmoPointerDown = true;
           }
         });
-      } else {
-        const desiredKey =
-          obj.animationPlayer?.currentClipId ||
-          obj.animationPlayer?.autoplayClipId ||
-          obj.skeletonRig?.activeClipId;
-        if (desiredKey && actions.has(desiredKey)) {
-          currentAction = actions.get(desiredKey)!;
-          currentAction.setEffectiveWeight(1);
-          currentAction.setEffectiveTimeScale(
-            obj.animationPlayer?.speedScale ?? obj.skeletonRig?.speed ?? 1
-          );
-          currentAction.play();
-        } else if (
-          obj.skeletonRig?.enabled &&
-          embeddedClips.length > 0 &&
-          actions.has(embeddedClips[0].name)
+        g.on('pointer:up', () => {
+          gizmoPointerDown = false;
+        });
+        g.on('transform:start', () => {
+          gizmoDragging = true;
+          gizmoPointerDown = true;
+        });
+        g.on('transform:move', () => {
+          gizmoDragging = true;
+          if (propsRef.current.dimension === '2D') {
+            const sid = propsRef.current.selectedId;
+            const ent = sid ? entityMap.get(sid) : undefined;
+            if (ent) {
+              const lp = ent.getLocalPosition();
+              if (Math.abs(lp.z) > 1e-4) ent.setLocalPosition(lp.x, lp.y, 0);
+            }
+          }
+        });
+        g.on('transform:end', () => {
+          gizmoDragging = false;
+          gizmoPointerDown = false;
+          gizmoLastEndTime = performance.now();
+          commitGizmoTransform();
+        });
+      }
+
+      // Orbit / Pan / Zoom Editor Camera State
+      const orbit = {
+        target: new pc.Vec3(0, 0.8, 0),
+        yaw: 38, // degrees
+        pitch: 24, // degrees
+        distance: 10.5,
+        orthoHeight: 7.5,
+      };
+
+      const applyOrbitCamera = () => {
+        const is2D = propsRef.current.dimension === '2D';
+        if (is2D) {
+          editorCamEntity.setPosition(orbit.target.x, orbit.target.y, 26);
+          editorCamEntity.lookAt(orbit.target.x, orbit.target.y, 0);
+          editorCam.orthoHeight = Math.max(1.2, Math.min(80, orbit.orthoHeight));
+        } else {
+          const yawRad = (orbit.yaw * Math.PI) / 180;
+          const pitchRad = (orbit.pitch * Math.PI) / 180;
+          const cosP = Math.cos(pitchRad);
+          const cx = orbit.target.x + orbit.distance * cosP * Math.sin(yawRad);
+          const cy = orbit.target.y + orbit.distance * Math.sin(pitchRad);
+          const cz = orbit.target.z + orbit.distance * cosP * Math.cos(yawRad);
+          editorCamEntity.setPosition(cx, cy, cz);
+          editorCamEntity.lookAt(orbit.target);
+        }
+      };
+
+      const syncCameraMode = (dim: DimensionMode) => {
+        if (dim === '2D') {
+          editorCam.projection = pc.PROJECTION_ORTHOGRAPHIC;
+          orbit.target.set(0, 1.5, 0);
+          orbit.orthoHeight = 7.5;
+        } else {
+          editorCam.projection = pc.PROJECTION_PERSPECTIVE;
+          editorCam.fov = 52;
+        }
+        applyOrbitCamera();
+      };
+
+      syncCameraMode(p0.dimension);
+
+      // Caches & Scene Tracking
+      const skyState: PlayCanvasSkyState = {
+        key: '',
+        equirectTex: null,
+        skyboxCubemap: null,
+        lightingSource: null,
+        envAtlas: null,
+      };
+      const texCache = new Map<string, pc.Texture>();
+      const containerCache = new Map<string, Promise<pc.ContainerResource | null>>();
+      const entityMap = new Map<string, pc.Entity>();
+      const boneMaps = new Map<string, Map<string, pc.Entity>>();
+      const animatedMats: AnimatedPcMaterialHandle[] = [];
+      const animatedWaters: AnimatedWaterHandle[] = [];
+      const animatedVegs: AnimatedVegetationHandle[] = [];
+      const terrainMeshes = new Map<string, { mesh: pc.Mesh; deltas: number[]; terrainObj: GameObject }>();
+      let worldStreamer: PlayCanvasWorldStreamer | null = null;
+      let worldStreamerObjId: string | null = null;
+      let worldChunkDraft: Record<string, number[]> | null = null;
+      let sceneBuildGeneration = 0;
+
+      // Play Mode Runtime State
+      let runtimeObjects: GameObject[] = [];
+      let runtimeBaseTransforms = new Map<string, GameObject['transform']>();
+      let runtimeVelocities = new Map<string, PhysicsBodyState>();
+      let runtimeScripts = new Map<string, ScriptRuntimeInstance[]>();
+      let runtimeAnimTimes = new Map<string, number>();
+      let runtimeActiveClipOverride = new Map<string, string | null>();
+      let runtimeElapsed = 0;
+      const prevCollisionKeys = new Set<string>();
+
+      // Input state (keyboard + pressed-this-frame)
+      const keysDown = new Set<string>();
+      const keysPressedThisFrame = new Set<string>();
+
+      const normalizeKey = (code: string) => code.toLowerCase();
+
+      const syncGizmo = () => {
+        const p = propsRef.current;
+        for (const g of allGizmos) g.detach();
+        gizmoDragging = false;
+        gizmoPointerDown = false;
+
+        // STRICT RULE: Gizmo arrows NEVER appear when no object is selected, during Play, in Game view, or sculpting terrain
+        if (
+          !p.selectedId ||
+          p.isPlaying ||
+          p.viewMode !== 'viewport' ||
+          p.toolMode === 'terrain'
         ) {
-          currentAction = actions.get(embeddedClips[0].name)!;
-          currentAction.setEffectiveWeight(1);
-          currentAction.play();
-        }
-      }
-
-      mixers.set(obj.id, {
-        entityId: obj.id,
-        mixer,
-        actions,
-        currentAction,
-      });
-    };
-
-    const rebuildSceneGraph = (sourceScene: SceneData) => {
-      // Clear previous groups & mixers
-      while (envGroup.children.length) envGroup.remove(envGroup.children[0]);
-      while (rootGroup.children.length) rootGroup.remove(rootGroup.children[0]);
-      objectMap.clear();
-      animatedHandles.length = 0;
-      mixers.forEach((m) => m.mixer.stopAllAction());
-      mixers.clear();
-
-      const env = sourceScene.environment;
-      const cfg = propsRef.current.projectSettings;
-      renderer.toneMapping = resolveToneMapping(cfg.toneMapping);
-      renderer.toneMappingExposure = Math.min(0.96, env.exposure);
-      const effectiveDpr = isSoftwareGl
-        ? 1
-        : Math.min(window.devicePixelRatio, cfg.pixelRatio);
-      renderer.setPixelRatio(effectiveDpr);
-      composer.setPixelRatio(effectiveDpr);
-      renderer.shadowMap.enabled = !isSoftwareGl && env.shadowsEnabled;
-
-      // Find terrain & water references for vegetation grounding & streaming
-      const terrainEntity = sourceScene.objects.find(
-        (o) => o.active && o.terrain
-      );
-      const waterEntity = sourceScene.objects.find((o) => o.active && o.water);
-      const hasWorldPartition = Boolean(terrainEntity?.terrain?.worldPartition?.enabled);
-
-      if (hasWorldPartition) {
-        gridHelper.scale.setScalar(10);
-      } else {
-        gridHelper.scale.setScalar(1);
-        if (threeRef.current?.worldStreamer) {
-          threeRef.current.worldStreamer.dispose();
-          threeRef.current.worldStreamer = null;
-          threeRef.current.worldStreamerTerrainId = null;
-        }
-      }
-      gridHelper.visible = env.gridVisible && !propsRef.current.isPlaying;
-
-      // Sync Bloom HDR Post-Processing (safe threshold >= 1.35 so standard PBR cubes never glow neon)
-      bloomPass.enabled =
-        hdrPipelineValid &&
-        cfg.renderMethod !== 'compatibility' &&
-        cfg.bloomEnabled;
-      bloomPass.strength = Math.min(0.45, cfg.bloomIntensity);
-      bloomPass.threshold = Math.max(1.35, cfg.bloomThreshold);
-
-      // Bake RoomEnvironment HDR IBL probe so PBR metals and glass have crisp reflections
-      const studioProbeKey = `${env.ambientIntensity.toFixed(2)}`;
-      if (studioProbeKey !== lastSkyProbeKey) {
-        lastSkyProbeKey = studioProbeKey;
-        const nextEnv = bakeStudioEnvironmentProbe(renderer, env.ambientIntensity);
-        if (currentEnvTexture) currentEnvTexture.dispose();
-        currentEnvTexture = nextEnv;
-        scene.environment = nextEnv;
-      }
-
-      scene.background = new THREE.Color('#191f2a');
-      scene.fog = hasWorldPartition
-        ? new THREE.FogExp2('#1f2633', 0.00055)
-        : new THREE.FogExp2('#202836', 0.0022);
-
-      // Balanced studio hemisphere + rim fill so objects and shadows read clearly without blown-out neon highlights
-      const hemi = new THREE.HemisphereLight(
-        '#dce4f0',
-        '#252a36',
-        Math.min(0.75, Math.max(0.5, env.ambientIntensity))
-      );
-      envGroup.add(hemi);
-
-      const rimFill = new THREE.DirectionalLight('#93c5fd', 0.35);
-      rimFill.position.set(-16, 14, -18);
-      envGroup.add(rimFill);
-
-      // Guarantee a shadow-casting directional key light if the scene has none active
-      const hasSceneDirLight = sourceScene.objects.some(
-        (o) => o.active && o.light?.kind === 'directional'
-      );
-      if (!hasSceneDirLight) {
-        const fallbackSun = new THREE.DirectionalLight('#fff7eb', 1.65);
-        fallbackSun.position.set(16, 26, 14);
-        fallbackSun.castShadow = !isSoftwareGl && env.shadowsEnabled;
-        fallbackSun.shadow.mapSize.set(cfg.shadowMapSize || 1024, cfg.shadowMapSize || 1024);
-        fallbackSun.shadow.camera.near = 0.5;
-        fallbackSun.shadow.camera.far = 140;
-        fallbackSun.shadow.camera.left = -35;
-        fallbackSun.shadow.camera.right = 35;
-        fallbackSun.shadow.camera.top = 35;
-        fallbackSun.shadow.camera.bottom = -35;
-        fallbackSun.shadow.bias = -0.0005;
-        fallbackSun.shadow.normalBias = 0.02;
-        envGroup.add(fallbackSun);
-      }
-
-      let builtTerrainMesh: THREE.Mesh | null = null;
-      let builtTerrainId: string | null = null;
-
-      // First pass: create Object3D for every entity
-      for (const obj of sourceScene.objects) {
-        const node = new THREE.Group();
-        node.name = obj.name;
-        node.visible = obj.active;
-        node.userData.entityId = obj.id;
-        node.position.set(
-          obj.transform.position.x,
-          obj.transform.position.y,
-          obj.transform.position.z
-        );
-        node.rotation.set(
-          THREE.MathUtils.degToRad(obj.transform.rotation.x),
-          THREE.MathUtils.degToRad(obj.transform.rotation.y),
-          THREE.MathUtils.degToRad(obj.transform.rotation.z)
-        );
-        node.scale.set(
-          obj.transform.scale.x,
-          obj.transform.scale.y,
-          obj.transform.scale.z
-        );
-
-        if (obj.mesh) {
-          if (obj.mesh.geometry === 'imported_model' && obj.mesh.modelId) {
-            const modelAsset = propsRef.current.models.find(
-              (m) => m.id === obj.mesh!.modelId
-            );
-            if (modelAsset) {
-              const parsed = getOrParseModelAsset(modelAsset, () => {
-                if (!disposed) syncSceneRef.current();
-              });
-              if (parsed) {
-                const importedNode = buildImportedModelNode(
-                  parsed,
-                  obj.mesh,
-                  propsRef.current.materials,
-                  propsRef.current.textures,
-                  animatedHandles,
-                  () => {
-                    if (!disposed) syncSceneRef.current();
-                  }
-                );
-                if (obj.skeletonRig?.bonePoses) {
-                  applyBonePosesToNode(importedNode, obj.skeletonRig.bonePoses);
-                }
-                if (obj.skeletonRig?.showSkeleton && !propsRef.current.isPlaying) {
-                  const skelHelper = new THREE.SkeletonHelper(importedNode);
-                  importedNode.add(skelHelper);
-                }
-                importedNode.traverse((child) => {
-                  child.userData.entityId = obj.id;
-                });
-                node.add(importedNode);
-                if (obj.skeletonRig?.enabled || parsed.animations.length > 0) {
-                  registerEntityMixer(obj, importedNode, parsed.animations);
-                }
-              }
-            }
-          } else {
-            const matAsset = propsRef.current.materials.find(
-              (m) => m.id === obj.mesh!.materialId
-            );
-            const texAsset = obj.mesh.textureId
-              ? propsRef.current.textures.find(
-                  (t) => t.id === obj.mesh!.textureId
-                )
-              : undefined;
-            const threeTex = texAsset
-              ? getOrLoadTextureAsset(texAsset, obj.mesh.uvScale ?? 1, () => {
-                  if (!disposed) syncSceneRef.current();
-                })
-              : null;
-            const resolveMatTexture = (texId?: string) => {
-              if (!texId) return null;
-              const found = propsRef.current.textures.find((t) => t.id === texId);
-              return found
-                ? getOrLoadTextureAsset(found, obj.mesh?.uvScale ?? 1, () => {
-                    if (!disposed) syncSceneRef.current();
-                  })
-                : null;
-            };
-            const threeMat = buildThreeMaterial(matAsset, animatedHandles, {
-              texture: threeTex,
-              resolveTexture: resolveMatTexture,
-              doubleSided: obj.mesh.doubleSided,
-              wireframe: obj.mesh.wireframe,
-            });
-
-            if (obj.skeletonRig?.enabled) {
-              const rigged = buildRiggedHumanoidNode(
-                threeMat,
-                Boolean(obj.skeletonRig.showSkeleton && !propsRef.current.isPlaying)
-              );
-              rigged.skinnedMesh.castShadow = obj.mesh.castShadow;
-              rigged.skinnedMesh.receiveShadow = obj.mesh.receiveShadow;
-              if (obj.skeletonRig.bonePoses) {
-                applyBonePosesToNode(rigged.rootGroup, obj.skeletonRig.bonePoses);
-              }
-              rigged.rootGroup.traverse((child) => {
-                child.userData.entityId = obj.id;
-              });
-              node.add(rigged.rootGroup);
-              registerEntityMixer(obj, rigged.rootGroup);
-            } else {
-              const meshNode = buildCompositeGeometryNode(
-                obj.mesh.geometry,
-                threeMat,
-                obj.mesh.castShadow,
-                obj.mesh.receiveShadow
-              );
-              meshNode.traverse((child) => {
-                child.userData.entityId = obj.id;
-              });
-              node.add(meshNode);
-            }
-          }
-        } else if (obj.skeletonRig?.enabled) {
-          const defaultMat = buildThreeMaterial(
-            propsRef.current.materials[0],
-            animatedHandles
-          );
-          const rigged = buildRiggedHumanoidNode(
-            defaultMat,
-            Boolean(obj.skeletonRig.showSkeleton && !propsRef.current.isPlaying)
-          );
-          if (obj.skeletonRig.bonePoses) {
-            applyBonePosesToNode(rigged.rootGroup, obj.skeletonRig.bonePoses);
-          }
-          rigged.rootGroup.traverse((child) => {
-            child.userData.entityId = obj.id;
-          });
-          node.add(rigged.rootGroup);
-          registerEntityMixer(obj, rigged.rootGroup);
-        }
-
-        if (obj.light) {
-          let light: THREE.Light;
-          if (obj.light.kind === 'point') {
-            light = new THREE.PointLight(
-              obj.light.color,
-              obj.light.intensity,
-              obj.light.distance || 20
-            );
-          } else if (obj.light.kind === 'spot') {
-            light = new THREE.SpotLight(
-              obj.light.color,
-              obj.light.intensity,
-              obj.light.distance || 30,
-              THREE.MathUtils.degToRad(obj.light.angle || 45),
-              0.35
-            );
-          } else if (obj.light.kind === 'hemisphere') {
-            light = new THREE.HemisphereLight(
-              obj.light.color,
-              obj.light.groundColor || '#27272a',
-              obj.light.intensity
-            );
-          } else {
-            const dir = new THREE.DirectionalLight(
-              obj.light.color,
-              obj.light.intensity
-            );
-            const smSize = propsRef.current.projectSettings.shadowMapSize || 1024;
-            dir.shadow.mapSize.set(smSize, smSize);
-            dir.shadow.camera.near = 0.5;
-            dir.shadow.camera.far = hasWorldPartition ? 420 : 140;
-            const range = hasWorldPartition ? 110 : 35;
-            dir.shadow.camera.left = -range;
-            dir.shadow.camera.right = range;
-            dir.shadow.camera.top = range;
-            dir.shadow.camera.bottom = -range;
-            dir.shadow.bias = -0.0005;
-            dir.shadow.normalBias = 0.02;
-            light = dir;
-          }
-          if ('castShadow' in light) {
-            light.castShadow = obj.light.castShadow && !isSoftwareGl;
-          }
-          node.add(light);
-          if ('target' in light && light instanceof THREE.DirectionalLight) {
-            light.target.position.set(0, -1, -0.35);
-            node.add(light.target);
-          }
-
-          if (!propsRef.current.isPlaying) {
-            const indicator = new THREE.Mesh(
-              new THREE.OctahedronGeometry(0.32, 0),
-              new THREE.MeshBasicMaterial({
-                color: obj.light.color,
-                wireframe: true,
-              })
-            );
-            indicator.userData.entityId = obj.id;
-            node.add(indicator);
-          }
-        }
-
-        if (obj.camera && !propsRef.current.isPlaying) {
-          const camIcon = new THREE.Mesh(
-            new THREE.BoxGeometry(0.65, 0.45, 0.8),
-            new THREE.MeshBasicMaterial({
-              color: '#e4e4e7',
-              wireframe: true,
-            })
-          );
-          camIcon.userData.entityId = obj.id;
-          node.add(camIcon);
-        }
-
-        if (obj.terrain) {
-          if (obj.terrain.worldPartition?.enabled) {
-            let streamer = threeRef.current?.worldStreamer;
-            if (!streamer || threeRef.current?.worldStreamerTerrainId !== obj.id) {
-              streamer?.dispose();
-              streamer = new WorldTerrainStreamer(obj.id);
-              if (threeRef.current) {
-                threeRef.current.worldStreamer = streamer;
-                threeRef.current.worldStreamerTerrainId = obj.id;
-              }
-            }
-            const sGroup = streamer.getGroup();
-            rootGroup.add(sGroup);
-            streamer.update(perspCam.position, obj.terrain, obj.transform.position.y);
-            builtTerrainId = obj.id;
-          } else {
-            const tMesh = buildTerrainMesh(obj.terrain);
-            tMesh.userData.entityId = obj.id;
-            tMesh.userData.isTerrain = true;
-            node.add(tMesh);
-            builtTerrainMesh = tMesh;
-            builtTerrainId = obj.id;
-          }
-        }
-
-        if (obj.water) {
-          const wMesh = buildWaterMesh(obj.water, animatedHandles);
-          wMesh.userData.entityId = obj.id;
-          node.add(wMesh);
-        }
-
-        if (obj.vegetation) {
-          const vGroup = buildVegetationGroup(
-            obj.vegetation,
-            terrainEntity?.terrain,
-            terrainEntity?.transform.position.y ?? 0,
-            waterEntity ? waterEntity.transform.position.y : null,
-            animatedHandles
-          );
-          vGroup.traverse((c) => {
-            c.userData.entityId = obj.id;
-          });
-          node.add(vGroup);
-        }
-
-        if (obj.collider && !propsRef.current.isPlaying && propsRef.current.showColliders) {
-          const c = obj.collider;
-          let colGeo: THREE.BufferGeometry;
-          if (c.shape === 'sphere') {
-            colGeo = new THREE.SphereGeometry(Math.max(0.1, c.radius), 14, 10);
-          } else if (c.shape === 'capsule') {
-            const r = Math.max(0.1, c.radius);
-            const cylH = Math.max(0.1, (c.height ?? 1.8) - r * 2);
-            colGeo = new THREE.CapsuleGeometry(r, cylH, 6, 12);
-          } else {
-            colGeo = new THREE.BoxGeometry(
-              Math.max(0.1, c.size.x),
-              Math.max(0.1, c.size.y),
-              Math.max(0.1, c.size.z)
-            );
-          }
-          const colGizmo = new THREE.Mesh(
-            colGeo,
-            new THREE.MeshBasicMaterial({
-              color: c.isTrigger ? '#f59e0b' : '#22c55e',
-              wireframe: true,
-              transparent: true,
-              opacity: 0.75,
-            })
-          );
-          if (c.offset) {
-            colGizmo.position.set(c.offset.x, c.offset.y, c.offset.z);
-          }
-          node.add(colGizmo);
-        }
-
-        objectMap.set(obj.id, node);
-      }
-
-      // Second pass: parent-child hierarchy
-      for (const obj of sourceScene.objects) {
-        const node = objectMap.get(obj.id);
-        if (!node) continue;
-        if (obj.parentId && objectMap.has(obj.parentId)) {
-          objectMap.get(obj.parentId)!.add(node);
-        } else {
-          rootGroup.add(node);
-        }
-      }
-
-      if (threeRef.current) {
-        threeRef.current.terrainMesh = builtTerrainMesh;
-        threeRef.current.terrainObjId = builtTerrainId;
-      }
-
-      // Re-attach transform gizmo if selected
-      const selId = propsRef.current.selectedId;
-      if (
-        selId &&
-        !propsRef.current.isPlaying &&
-        propsRef.current.toolMode !== 'terrain' &&
-        objectMap.has(selId)
-      ) {
-        transformCtrl.attach(objectMap.get(selId)!);
-      } else {
-        transformCtrl.detach();
-      }
-    };
-
-    syncSceneRef.current = () => {
-      rebuildSceneGraph(propsRef.current.sceneData);
-    };
-
-    threeRef.current = {
-      renderer,
-      scene,
-      perspCam,
-      orthoCam,
-      gameCam,
-      activeCam,
-      orbit,
-      transformCtrl,
-      rootGroup,
-      envGroup,
-      gridHelper,
-      objectMap,
-      animatedHandles,
-      mixers,
-      worldStreamer: null,
-      worldStreamerTerrainId: null,
-      isSoftwareGl,
-      terrainMesh: null,
-      terrainObjId: null,
-      focusObject: (id: string) => {
-        const node = objectMap.get(id);
-        if (!node) return;
-        const target = new THREE.Vector3();
-        node.getWorldPosition(target);
-        orbit.target.copy(target);
-        if (threeRef.current?.activeCam === perspCam) {
-          perspCam.position.set(target.x + 7, target.y + 5, target.z + 9);
-        }
-        orbit.update();
-      },
-      snapAxis: (axis: 'x' | 'y' | 'z') => {
-        if (propsRef.current.dimension === '2D') return;
-        const dist = perspCam.position.distanceTo(orbit.target) || 18;
-        if (axis === 'x') {
-          perspCam.position.set(orbit.target.x + dist, orbit.target.y, orbit.target.z);
-        } else if (axis === 'y') {
-          perspCam.position.set(orbit.target.x, orbit.target.y + dist, orbit.target.z + 0.01);
-        } else {
-          perspCam.position.set(orbit.target.x, orbit.target.y, orbit.target.z + dist);
-        }
-        orbit.update();
-      },
-    };
-
-    rebuildSceneGraph(propsRef.current.sceneData);
-
-    // Raycasting & Terrain Brush interaction
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let pointerDownPos = { x: 0, y: 0 };
-    let isSculpting = false;
-
-    const applyBrushAtEvent = (e: PointerEvent) => {
-      const tMesh = threeRef.current?.terrainMesh;
-      const tObjId = threeRef.current?.terrainObjId;
-      const streamer = threeRef.current?.worldStreamer;
-      if (!tObjId) return;
-      const tEntity = propsRef.current.sceneData.objects.find(
-        (o) => o.id === tObjId
-      );
-      if (!tEntity?.terrain) return;
-
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, threeRef.current!.activeCam);
-
-      const radius = propsRef.current.brushRadius;
-      const strength = propsRef.current.brushStrength;
-      const mode = propsRef.current.terrainBrush;
-
-      if (tEntity.terrain.worldPartition?.enabled && streamer) {
-        const chunkMeshes = streamer.getChunkMeshes();
-        const hits = raycaster.intersectObjects(chunkMeshes, false);
-        if (hits.length === 0) return;
-        const hitPoint = hits[0].point;
-        const nextChunks = applyBrushToWorldChunks(
-          hitPoint.x,
-          hitPoint.z,
-          tEntity.terrain.worldPartition,
-          radius,
-          strength,
-          mode
-        );
-        propsRef.current.onSculptWorldChunks?.(tObjId, nextChunks);
-        return;
-      }
-
-      if (!tMesh) return;
-      const hits = raycaster.intersectObject(tMesh, false);
-      if (hits.length === 0) return;
-
-      const hitPoint = hits[0].point;
-      const t = tEntity.terrain;
-      const deltas = [...t.heightDeltas];
-      const stride = t.segments + 1;
-      const half = t.size / 2;
-
-      for (let gz = 0; gz <= t.segments; gz++) {
-        for (let gx = 0; gx <= t.segments; gx++) {
-          const wx = (gx / t.segments) * t.size - half;
-          const wz = (gz / t.segments) * t.size - half;
-          const dist = Math.hypot(wx - hitPoint.x, wz - hitPoint.z);
-          if (dist <= radius) {
-            const falloff = Math.cos((dist / radius) * (Math.PI / 2));
-            const idx = gz * stride + gx;
-            if (mode === 'raise') {
-              deltas[idx] = (deltas[idx] ?? 0) + strength * falloff * 0.25;
-            } else if (mode === 'lower') {
-              deltas[idx] = (deltas[idx] ?? 0) - strength * falloff * 0.25;
-            } else if (mode === 'flatten') {
-              deltas[idx] = (deltas[idx] ?? 0) * (1 - 0.3 * falloff);
-            } else if (mode === 'smooth') {
-              const left = deltas[gz * stride + Math.max(0, gx - 1)] ?? 0;
-              const right =
-                deltas[gz * stride + Math.min(t.segments, gx + 1)] ?? 0;
-              const up = deltas[Math.max(0, gz - 1) * stride + gx] ?? 0;
-              const down =
-                deltas[Math.min(t.segments, gz + 1) * stride + gx] ?? 0;
-              const avg = (left + right + up + down) * 0.25;
-              deltas[idx] = (deltas[idx] ?? 0) + (avg - (deltas[idx] ?? 0)) * 0.45 * falloff;
-            }
-          }
-        }
-      }
-
-      propsRef.current.onSculptTerrain(tObjId, deltas);
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-      if (
-        !propsRef.current.isPlaying &&
-        propsRef.current.toolMode === 'terrain' &&
-        e.button === 0
-      ) {
-        isSculpting = true;
-        orbit.enabled = false;
-        applyBrushAtEvent(e);
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (isSculpting) {
-        applyBrushAtEvent(e);
-      }
-    };
-
-    const onPointerUp = (e: PointerEvent) => {
-      if (isSculpting) {
-        isSculpting = false;
-        orbit.enabled = true;
-        return;
-      }
-      if (propsRef.current.isPlaying) return;
-      if (transformCtrl.dragging) return;
-
-      const moved = Math.hypot(
-        e.clientX - pointerDownPos.x,
-        e.clientY - pointerDownPos.y
-      );
-      if (moved > 5) return;
-
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, threeRef.current!.activeCam);
-
-      const hits = raycaster.intersectObjects(rootGroup.children, true);
-      if (hits.length > 0) {
-        const hitEntity = hits.find((h) => h.object.userData?.entityId);
-        if (hitEntity) {
-          propsRef.current.onSelectObject(
-            hitEntity.object.userData.entityId as string
-          );
           return;
         }
-      }
-      propsRef.current.onSelectObject(null);
-    };
 
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
+        const target = entityMap.get(p.selectedId);
+        if (!target || !target.parent || !target.enabled) return;
 
-    // Resize observer
-    const resizeObserver = new ResizeObserver(() => {
-      if (!container) return;
-      const w = Math.max(1, container.clientWidth);
-      const h = Math.max(1, container.clientHeight);
-      const asp = w / h;
-      perspCam.aspect = asp;
-      perspCam.updateProjectionMatrix();
-      gameCam.aspect = asp;
-      gameCam.updateProjectionMatrix();
-      orthoCam.left = -orthoSize * asp;
-      orthoCam.right = orthoSize * asp;
-      orthoCam.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
-      composer.setSize(w, h);
-      bloomPass.resolution.set(w, h);
-    });
-    resizeObserver.observe(container);
-
-    // Play Mode runtime state
-    let wasPlaying = false;
-    let playObjects: GameObject[] = [];
-    let initialPositions = new Map<string, { x: number; y: number; z: number }>();
-    let velocities = new Map<string, PhysicsBodyState>();
-    let scriptInstances = new Map<string, ScriptRuntimeInstance>();
-    let blueprintInstances = new Map<string, ScriptRuntimeInstance>();
-    let proxies = new Map<string, ScriptGameObjectProxy>();
-    const keysDown: Record<string, boolean> = {};
-    const keysJustPressed = new Set<string>();
-    const playTime = { deltaTime: 0, elapsed: 0 };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT')
-      ) {
-        return;
-      }
-      if (!keysDown[e.code]) {
-        keysJustPressed.add(e.code);
-      }
-      keysDown[e.code] = true;
-
-      if (!propsRef.current.isPlaying) {
-        if (e.key === 'w' || e.key === 'W') propsRef.current.onChangeToolMode('translate');
-        if (e.key === 'e' || e.key === 'E') propsRef.current.onChangeToolMode('rotate');
-        if (e.key === 'r' || e.key === 'R') propsRef.current.onChangeToolMode('scale');
-        if ((e.key === 'f' || e.key === 'F') && propsRef.current.selectedId) {
-          threeRef.current?.focusObject(propsRef.current.selectedId);
+        if (p.toolMode === 'translate') {
+          translateGizmo.attach([target]);
+        } else if (p.toolMode === 'rotate') {
+          rotateGizmo.attach([target]);
+        } else if (p.toolMode === 'scale') {
+          scaleGizmo.attach([target]);
         }
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      keysDown[e.code] = false;
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
+      };
 
-    const startPlaySession = () => {
-      transformCtrl.detach();
-      gridHelper.visible = false;
-      playObjects = JSON.parse(JSON.stringify(propsRef.current.sceneData.objects));
-      initialPositions = new Map();
-      velocities = new Map();
-      scriptInstances = new Map();
-      blueprintInstances = new Map();
-      proxies = new Map();
-      playTime.elapsed = 0;
+      const syncActiveCamera = () => {
+        const p = propsRef.current;
+        const objs = p.isPlaying ? runtimeObjects : p.sceneData.objects;
+        const wantGameCam = p.viewMode === 'game' || p.isPlaying;
 
-      for (const obj of playObjects) {
-        initialPositions.set(obj.id, { ...obj.transform.position });
-        velocities.set(obj.id, {
-          vx: 0,
-          vy: 0,
-          vz: 0,
-          avx: 0,
-          avy: 0,
-          avz: 0,
-          grounded: false,
-        });
+        let activeGameCam: pc.CameraComponent | null = null;
+        for (const obj of objs) {
+          const ent = entityMap.get(obj.id);
+          if (!ent?.camera) continue;
+          ent.camera.enabled = false;
+          if (wantGameCam && obj.active && obj.camera) {
+            if (obj.camera.isMain || !activeGameCam) {
+              activeGameCam = ent.camera;
+            }
+          }
+        }
 
-        const proxy: ScriptGameObjectProxy = {
+        if (wantGameCam && activeGameCam) {
+          activeGameCam.toneMapping = resolvePlayCanvasToneMapping(
+            p.projectSettings.toneMapping
+          );
+          activeGameCam.enabled = true;
+          editorCam.enabled = false;
+        } else {
+          editorCam.toneMapping = resolvePlayCanvasToneMapping(
+            p.projectSettings.toneMapping
+          );
+          editorCam.enabled = true;
+        }
+      };
+
+      const clearSceneEntities = () => {
+        for (const g of allGizmos) g.detach();
+        worldStreamer?.dispose();
+        worldStreamer = null;
+        worldStreamerObjId = null;
+        worldChunkDraft = null;
+        terrainMeshes.clear();
+        animatedMats.length = 0;
+        animatedWaters.length = 0;
+        animatedVegs.length = 0;
+        boneMaps.clear();
+        entityMap.clear();
+        while (sceneRoot.children.length > 0) {
+          const child = sceneRoot.children[0];
+          child.destroy();
+        }
+      };
+
+      const syncScene = () => {
+        if (disposed) return;
+        sceneBuildGeneration++;
+        const gen = sceneBuildGeneration;
+        const isStale = () => disposed || gen !== sceneBuildGeneration;
+
+        const p = propsRef.current;
+        const objs = p.isPlaying ? runtimeObjects : p.sceneData.objects;
+        const env = p.sceneData.environment;
+        const settings = p.projectSettings;
+
+        clearSceneEntities();
+
+        const hasUserDirLight = objs.some(
+          (o) => o.active && o.light && o.light.kind === 'directional'
+        );
+        const hasTerrain = objs.some((o) => o.active && o.terrain);
+        floorEntity.enabled = p.dimension === '3D' && !hasTerrain;
+
+        applyPlayCanvasEnvironment(
+          app,
+          env,
+          skyState,
+          defaultSun,
+          fillLight,
+          hasUserDirLight,
+          floorMat
+        );
+
+        const palClear = hexToPcColor(
+          env.skyPreset === 'night'
+            ? '#162540'
+            : env.skyPreset === 'sunset'
+              ? '#e4b292'
+              : '#d4e4f3'
+        );
+        editorCam.clearColor = palClear;
+        editorCam.toneMapping = resolvePlayCanvasToneMapping(settings.toneMapping);
+
+        // Apply shadow map resolution update to default sun
+        if (defaultSun.light) {
+          defaultSun.light.shadowResolution = settings.shadowMapSize || 1024;
+          defaultSun.light.shadowType =
+            settings.renderMethod === 'compatibility'
+              ? pc.SHADOW_PCF1_32F
+              : settings.shadowMapSize >= 2048
+                ? pc.SHADOW_PCF5_32F
+                : pc.SHADOW_PCF3_32F;
+        }
+
+        // First pass: instantiate a real pc.Entity per GameObject
+        const terrainObj = objs.find((o) => o.active && o.terrain);
+        for (const obj of objs) {
+          const ent = new pc.Entity(obj.name);
+          ent.tags.add(obj.tag || 'Untagged');
+          ent.enabled = obj.active;
+          ent.setLocalPosition(
+            obj.transform.position.x,
+            obj.transform.position.y,
+            obj.transform.position.z
+          );
+          ent.setLocalEulerAngles(
+            obj.transform.rotation.x,
+            obj.transform.rotation.y,
+            obj.transform.rotation.z
+          );
+          ent.setLocalScale(
+            obj.transform.scale.x,
+            obj.transform.scale.y,
+            obj.transform.scale.z
+          );
+
+          if (obj.mesh) {
+            const objId = obj.id;
+            attachPlayCanvasMeshVisual(
+              app,
+              ent,
+              obj,
+              p.materials,
+              p.textures,
+              p.models,
+              texCache,
+              containerCache,
+              animatedMats,
+              boneMaps,
+              isStale,
+              () => {
+                if (isStale() || !ent.parent) return;
+                if (pendingFocusId === objId) {
+                  pendingFocusId = null;
+                  focusObject(objId);
+                }
+                if (propsRef.current.selectedId === objId) {
+                  syncGizmo();
+                }
+              }
+            );
+          }
+
+          if (obj.terrain) {
+            const tMatAsset = obj.mesh?.materialId
+              ? p.materials.find((m) => m.id === obj.mesh!.materialId)
+              : undefined;
+            const tMat = buildTerrainMaterial(tMatAsset);
+            if (obj.terrain.worldPartition?.enabled) {
+              worldStreamer = new PlayCanvasWorldStreamer(
+                device,
+                ent,
+                obj.terrain,
+                obj.transform.position.y,
+                tMat
+              );
+              worldStreamerObjId = obj.id;
+              worldChunkDraft = {};
+              for (const [k, arr] of Object.entries(obj.terrain.worldPartition.chunks || {})) {
+                worldChunkDraft[k] = [...arr];
+              }
+              const camP = editorCamEntity.getPosition();
+              worldStreamer.update(camP.x, camP.z);
+            } else {
+              const tMesh = buildTerrainPlayCanvasMesh(device, obj.terrain);
+              ent.addComponent('render', {
+                meshInstances: [new pc.MeshInstance(tMesh, tMat)],
+                castShadows: false,
+                receiveShadows: true,
+              });
+              const expectedLen = (obj.terrain.segments + 1) * (obj.terrain.segments + 1);
+              const deltas =
+                obj.terrain.heightDeltas?.length === expectedLen
+                  ? [...obj.terrain.heightDeltas]
+                  : new Array<number>(expectedLen).fill(0);
+              terrainMeshes.set(obj.id, { mesh: tMesh, deltas, terrainObj: obj });
+            }
+          }
+
+          if (obj.water) {
+            animatedWaters.push(buildWaterPlayCanvasEntity(device, ent, obj.water));
+          }
+
+          if (obj.vegetation) {
+            animatedVegs.push(
+              buildVegetationPlayCanvasEntity(device, ent, obj.vegetation, terrainObj)
+            );
+          }
+
+          if (obj.light) {
+            attachPlayCanvasLight(ent, obj, env, settings);
+            if (obj.light.kind === 'hemisphere' && obj.active) {
+              const hc = hexToPcColor(obj.light.color);
+              app.scene.ambientLight.set(
+                Math.min(1.2, app.scene.ambientLight.r + hc.r * obj.light.intensity * 0.25),
+                Math.min(1.2, app.scene.ambientLight.g + hc.g * obj.light.intensity * 0.25),
+                Math.min(1.2, app.scene.ambientLight.b + hc.b * obj.light.intensity * 0.25)
+              );
+            }
+          }
+
+          if (obj.camera) {
+            attachPlayCanvasCamera(ent, obj, env, settings);
+          }
+
+          // Apply static bone poses from SkeletonRig in edit mode
+          if (obj.skeletonRig?.bonePoses) {
+            const bMap = boneMaps.get(obj.id);
+            if (bMap) {
+              for (const [bName, pose] of Object.entries(obj.skeletonRig.bonePoses)) {
+                const bEnt = bMap.get(bName);
+                if (!bEnt) continue;
+                bEnt.setLocalEulerAngles(
+                  pose.rotation.x,
+                  pose.rotation.y,
+                  pose.rotation.z
+                );
+                if (pose.position) {
+                  bEnt.setLocalPosition(
+                    pose.position.x,
+                    pose.position.y,
+                    pose.position.z
+                  );
+                }
+              }
+            }
+          }
+
+          entityMap.set(obj.id, ent);
+        }
+
+        // Second pass: wire real PlayCanvas parent-child hierarchy with cycle guard
+        const objById = new Map(objs.map((o) => [o.id, o]));
+        const hasCycle = (id: string, targetParentId: string): boolean => {
+          let curr: string | null = targetParentId;
+          const seen = new Set<string>([id]);
+          while (curr) {
+            if (seen.has(curr)) return true;
+            seen.add(curr);
+            curr = objById.get(curr)?.parentId ?? null;
+          }
+          return false;
+        };
+
+        for (const obj of objs) {
+          const ent = entityMap.get(obj.id);
+          if (!ent) continue;
+          if (
+            obj.parentId &&
+            entityMap.has(obj.parentId) &&
+            !hasCycle(obj.id, obj.parentId)
+          ) {
+            entityMap.get(obj.parentId)!.addChild(ent);
+          } else {
+            sceneRoot.addChild(ent);
+          }
+        }
+
+        syncActiveCamera();
+        syncGizmo();
+      };
+
+      // Helper: create live ScriptGameObjectProxy bound to runtime GameObject & PlayCanvas Entity
+      const makeProxy = (obj: GameObject): ScriptGameObjectProxy => {
+        const ensureVel = () => {
+          let v = runtimeVelocities.get(obj.id);
+          if (!v) {
+            v = { vx: 0, vy: 0, vz: 0, avx: 0, avy: 0, avz: 0, grounded: false };
+            runtimeVelocities.set(obj.id, v);
+          }
+          return v;
+        };
+        return {
           id: obj.id,
           name: obj.name,
           tag: obj.tag,
           get active() {
             return obj.active;
           },
-          set active(v: boolean) {
-            obj.active = v;
-            const node = objectMap.get(obj.id);
-            if (node) node.visible = v;
+          set active(val: boolean) {
+            obj.active = Boolean(val);
+            const ent = entityMap.get(obj.id);
+            if (ent) ent.enabled = obj.active;
           },
           transform: {
             position: obj.transform.position,
             rotation: obj.transform.rotation,
             scale: obj.transform.scale,
-            Translate(dx: number, dy: number, dz: number) {
-              const radY = THREE.MathUtils.degToRad(obj.transform.rotation.y);
-              obj.transform.position.x +=
-                dx * Math.cos(radY) + dz * Math.sin(radY);
+            Translate: (dx: number, dy: number, dz: number) => {
+              obj.transform.position.x += dx;
               obj.transform.position.y += dy;
-              obj.transform.position.z +=
-                -dx * Math.sin(radY) + dz * Math.cos(radY);
+              if (propsRef.current.dimension === '3D') {
+                obj.transform.position.z += dz;
+              }
             },
-            Rotate(dx: number, dy: number, dz: number) {
+            Rotate: (dx: number, dy: number, dz: number) => {
               obj.transform.rotation.x += dx;
               obj.transform.rotation.y += dy;
               obj.transform.rotation.z += dz;
@@ -1290,665 +941,1238 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
           },
           rigidbody: {
             get velocity() {
-              const st = velocities.get(obj.id);
-              return st ? { x: st.vx, y: st.vy, z: st.vz } : { x: 0, y: 0, z: 0 };
+              const v = ensureVel();
+              return {
+                get x() {
+                  return v.vx;
+                },
+                set x(n: number) {
+                  v.vx = n;
+                },
+                get y() {
+                  return v.vy;
+                },
+                set y(n: number) {
+                  v.vy = n;
+                },
+                get z() {
+                  return v.vz;
+                },
+                set z(n: number) {
+                  v.vz = n;
+                },
+              };
             },
-            AddForce(fx: number, fy: number, fz: number) {
-              const st = velocities.get(obj.id);
-              if (st) {
-                st.vx += fx;
-                st.vy += fy;
-                st.vz += fz;
+            AddForce: (fx: number, fy: number, fz: number) => {
+              const v = ensureVel();
+              const mass = Math.max(0.1, obj.rigidbody?.mass ?? 1);
+              v.vx += fx / mass;
+              v.vy += fy / mass;
+              if (propsRef.current.dimension === '3D') {
+                v.vz += fz / mass;
               }
             },
           },
           skeleton: {
-            Play(clipName: string) {
-              const entry = mixers.get(obj.id);
-              if (!entry) return;
-              const target = entry.actions.get(clipName);
-              if (!target || target === entry.currentAction) return;
-              if (entry.currentAction) {
-                entry.currentAction.fadeOut(0.18);
-              }
-              target.reset().fadeIn(0.18).play();
-              entry.currentAction = target;
+            Play: (clipName: string) => {
+              const found = propsRef.current.animations.find(
+                (c) =>
+                  c.name.toLowerCase() === clipName.toLowerCase() ||
+                  c.id === clipName
+              );
+              if (found) runtimeActiveClipOverride.set(obj.id, found.id);
             },
-            Stop() {
-              const entry = mixers.get(obj.id);
-              if (!entry) return;
-              entry.mixer.stopAllAction();
-              entry.currentAction = null;
+            Stop: () => {
+              runtimeActiveClipOverride.set(obj.id, null);
             },
           },
         };
-        proxies.set(obj.id, proxy);
-      }
-
-      let prevVirtualJump = false;
-      const api = {
-        input: {
-          GetKey: (code: string) => {
-            const inp = propsRef.current.projectSettings.input;
-            const v = propsRef.current.virtualInputRef?.current;
-            if (code === 'Jump' || code === 'Space') {
-              return Boolean(keysDown[inp.jump] || keysDown['Space'] || v?.jump);
-            }
-            if (code === 'Sprint') return Boolean(keysDown[inp.sprint] || v?.sprint);
-            if (code === 'Interact') return Boolean(keysDown[inp.interact]);
-            return Boolean(keysDown[code]);
-          },
-          GetKeyDown: (code: string) => {
-            const inp = propsRef.current.projectSettings.input;
-            const v = propsRef.current.virtualInputRef?.current;
-            const virtualJumpEdge = Boolean(v?.jump && !prevVirtualJump);
-            if (code === 'Jump') {
-              const pressed = keysJustPressed.has(inp.jump) || virtualJumpEdge;
-              if (v) prevVirtualJump = Boolean(v.jump);
-              return pressed;
-            }
-            if (code === 'Sprint') return keysJustPressed.has(inp.sprint);
-            if (code === 'Interact') return keysJustPressed.has(inp.interact);
-            if (code === 'Space') {
-              const pressed =
-                keysJustPressed.has('Space') ||
-                (inp.jump !== 'Space' && keysJustPressed.has(inp.jump)) ||
-                virtualJumpEdge;
-              if (v) prevVirtualJump = Boolean(v.jump);
-              return pressed;
-            }
-            return keysJustPressed.has(code);
-          },
-          GetAxis: (axis: string) => {
-            const inp = propsRef.current.projectSettings.input;
-            const v = propsRef.current.virtualInputRef?.current;
-            if (axis === 'Horizontal') {
-              const kb =
-                (keysDown[inp.moveRight] || keysDown['ArrowRight'] ? 1 : 0) -
-                (keysDown[inp.moveLeft] || keysDown['ArrowLeft'] ? 1 : 0);
-              return Math.max(-1, Math.min(1, kb + (v?.moveX ?? 0)));
-            }
-            if (axis === 'Vertical') {
-              const kb =
-                (keysDown[inp.moveForward] || keysDown['ArrowUp'] ? 1 : 0) -
-                (keysDown[inp.moveBackward] || keysDown['ArrowDown'] ? 1 : 0);
-              return Math.max(-1, Math.min(1, kb + (v?.moveY ?? 0)));
-            }
-            return 0;
-          },
-        },
-        physics: {
-          Raycast: (
-            ox: number,
-            oy: number,
-            oz: number,
-            dx: number,
-            dy: number,
-            dz: number,
-            maxDist = 200
-          ) =>
-            raycastPhysicsWorld(
-              playObjects,
-              { x: ox, y: oy, z: oz },
-              { x: dx, y: dy, z: dz },
-              maxDist
-            ),
-        },
-        debug: {
-          log: (m: unknown) =>
-            propsRef.current.onLog({
-              level: 'info',
-              message: String(m),
-              source: 'Runtime',
-            }),
-          warn: (m: unknown) =>
-            propsRef.current.onLog({
-              level: 'warn',
-              message: String(m),
-              source: 'Runtime',
-            }),
-          error: (m: unknown) =>
-            propsRef.current.onLog({
-              level: 'error',
-              message: String(m),
-              source: 'Runtime',
-            }),
-        },
-        time: playTime,
-        findByName: (name: string) => {
-          const found = playObjects.find((o) => o.name === name);
-          return found ? proxies.get(found.id) ?? null : null;
-        },
       };
 
-      for (const obj of playObjects) {
-        if (obj.script && obj.script.enabled) {
-          const asset = propsRef.current.scripts.find(
-            (s) => s.id === obj.script!.scriptId
-          );
-          if (asset) {
-            const { instance, error } = compileScriptAsset(asset, api);
-            if (error) {
-              propsRef.current.onLog({
-                level: 'error',
-                message: `Erro em ${asset.name}: ${error}`,
-                source: asset.name,
-              });
-            } else if (instance) {
-              scriptInstances.set(obj.id, instance);
-              try {
-                instance.onStart?.(proxies.get(obj.id)!);
-              } catch (err) {
-                propsRef.current.onLog({
-                  level: 'error',
-                  message: `Start() em ${asset.name}: ${
-                    err instanceof Error ? err.message : String(err)
-                  }`,
-                  source: asset.name,
-                });
-              }
-            }
-          }
-        }
+      const startPlay = () => {
+        const p = propsRef.current;
+        for (const g of allGizmos) g.detach();
 
-        if (obj.blueprint && obj.blueprint.enabled) {
-          const bpAsset = (propsRef.current.blueprints || []).find(
-            (b) => b.id === obj.blueprint!.blueprintId
-          );
-          if (bpAsset) {
-            const { instance, error } = compileBlueprintAsset(bpAsset, api);
-            if (error) {
-              propsRef.current.onLog({
-                level: 'warn',
-                message: `Blueprint "${bpAsset.name}": ${error}`,
-                source: bpAsset.name,
-              });
-            } else if (instance) {
-              blueprintInstances.set(obj.id, instance);
-              try {
-                instance.onStart?.(proxies.get(obj.id)!);
-              } catch (err) {
-                propsRef.current.onLog({
-                  level: 'error',
-                  message: `BeginPlay em ${bpAsset.name}: ${
-                    err instanceof Error ? err.message : String(err)
-                  }`,
-                  source: bpAsset.name,
-                });
-              }
-            }
-          }
-        }
-      }
-    };
+        runtimeObjects = deepCloneObjects(p.sceneData.objects);
+        runtimeBaseTransforms.clear();
+        runtimeVelocities.clear();
+        runtimeScripts.clear();
+        runtimeAnimTimes.clear();
+        runtimeActiveClipOverride.clear();
+        prevCollisionKeys.clear();
+        runtimeElapsed = 0;
 
-    const stopPlaySession = () => {
-      rebuildSceneGraph(propsRef.current.sceneData);
-      keysJustPressed.clear();
-    };
-
-    // Main loop
-    const clock = new THREE.Clock();
-    let frameId = 0;
-    let metricTimer = 0;
-    let frameCounter = 0;
-
-    function afterDraw(cb: () => void) {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      const poll = () => {
-        if (disposed) return;
-        const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-        if (status === gl.UNSIGNALED) {
-          frameId = window.setTimeout(poll, 5);
-        } else {
-          if (sync) gl.deleteSync(sync);
-          frameId = window.setTimeout(cb, 80);
-        }
-      };
-      frameId = window.setTimeout(poll, 5);
-    }
-
-    function tick() {
-      if (disposed) return;
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
-      const playingNow = propsRef.current.isPlaying;
-
-      if (playingNow && !wasPlaying) {
-        startPlaySession();
-        wasPlaying = true;
-      } else if (!playingNow && wasPlaying) {
-        stopPlaySession();
-        wasPlaying = false;
-      }
-
-      // Update shaders (water, custom GLSL, vegetation wind)
-      for (const h of animatedHandles) {
-        h.update(elapsed);
-      }
-
-      if (playingNow && !propsRef.current.isPaused) {
-        const cfg = propsRef.current.projectSettings;
-        const scaledDt = dt * Math.max(0.05, cfg.timeScale || 1);
-        playTime.deltaTime = scaledDt;
-        playTime.elapsed += scaledDt;
-
-        // 1. Scripts Update
-        for (const obj of playObjects) {
-          if (!obj.active) continue;
-          const inst = scriptInstances.get(obj.id);
-          if (inst?.onUpdate) {
-            try {
-              inst.onUpdate(proxies.get(obj.id)!, scaledDt);
-            } catch (err) {
-              propsRef.current.onLog({
-                level: 'error',
-                message: `Update() em ${obj.name}: ${
-                  err instanceof Error ? err.message : String(err)
-                }`,
-                source: obj.name,
-              });
-              scriptInstances.delete(obj.id);
-            }
-          }
-
-          const bpInst = blueprintInstances.get(obj.id);
-          if (bpInst?.onUpdate) {
-            try {
-              bpInst.onUpdate(proxies.get(obj.id)!, scaledDt);
-            } catch (err) {
-              propsRef.current.onLog({
-                level: 'error',
-                message: `Tick Blueprint em ${obj.name}: ${
-                  err instanceof Error ? err.message : String(err)
-                }`,
-                source: obj.name,
-              });
-              blueprintInstances.delete(obj.id);
-            }
-          }
-
-          // 2. Built-in Animator clips
-          if (obj.animator?.playing) {
-            const t = playTime.elapsed * obj.animator.speed;
-            const amp = obj.animator.amplitude;
-            const base = initialPositions.get(obj.id);
-            if (obj.animator.clip === 'spin') {
-              obj.transform.rotation.y += 90 * obj.animator.speed * scaledDt;
-            } else if (obj.animator.clip === 'bob' && base) {
-              obj.transform.position.y = base.y + Math.sin(t * 2) * amp;
-            } else if (obj.animator.clip === 'patrol_x' && base) {
-              obj.transform.position.x = base.x + Math.sin(t) * amp;
-            } else if (obj.animator.clip === 'patrol_z' && base) {
-              obj.transform.position.z = base.z + Math.sin(t) * amp;
-            } else if (obj.animator.clip === 'pulse') {
-              const sc = 1 + Math.sin(t * 3) * amp * 0.25;
-              obj.transform.scale.x = sc;
-              obj.transform.scale.y = sc;
-              obj.transform.scale.z = sc;
-            }
-          }
-          // 2b. Godot-4 AnimationPlayer & AnimationTree multi-track evaluation (position/rotation/scale/property)
-          const allAnims = propsRef.current.animations || [];
-          let sampledSnapshot: ClipSampleSnapshot | null = null;
-          if (obj.animationTree?.enabled && obj.animationTree.active) {
-            const weights = evaluateAnimationTreeWeights(obj.animationTree, allAnims);
-            const parts = weights
-              .map((w) => {
-                const clip = allAnims.find((a) => a.id === w.clipId);
-                if (!clip) return null;
-                return {
-                  snapshot: sampleClipSnapshotAtTime(
-                    clip,
-                    playTime.elapsed * (w.speed || 1)
-                  ),
-                  weight: w.weight,
-                };
-              })
-              .filter(
-                (x): x is { snapshot: ClipSampleSnapshot; weight: number } =>
-                  Boolean(x)
-              );
-            if (parts.length > 0) sampledSnapshot = blendClipSnapshots(parts);
-          } else if (obj.animationPlayer?.enabled && obj.animationPlayer.playing) {
-            const clipId =
-              obj.animationPlayer.currentClipId || obj.animationPlayer.autoplayClipId;
-            const clip = allAnims.find((a) => a.id === clipId);
-            if (clip) {
-              sampledSnapshot = sampleClipSnapshotAtTime(
-                clip,
-                playTime.elapsed * (obj.animationPlayer.speedScale || 1)
-              );
-            }
-          }
-
-          if (sampledSnapshot) {
-            if (sampledSnapshot.position) {
-              obj.transform.position = { ...sampledSnapshot.position };
-            }
-            if (sampledSnapshot.rotation) {
-              obj.transform.rotation = { ...sampledSnapshot.rotation };
-            }
-            if (sampledSnapshot.scale) {
-              obj.transform.scale = { ...sampledSnapshot.scale };
-            }
-            if (typeof sampledSnapshot.properties['active'] === 'boolean') {
-              obj.active = sampledSnapshot.properties['active'];
-            }
-          }
-        }
-
-        // 3. Physics, Triggers & Skeletal Animation
-        const hits = stepPhysicsWorld(
-          playObjects,
-          velocities,
-          scaledDt,
-          propsRef.current.dimension,
-          cfg.gravity,
-          cfg.physicsSubsteps
-        );
-        for (const pair of hits) {
-          const instA = scriptInstances.get(pair.aId);
-          const instB = scriptInstances.get(pair.bId);
-          const bpA = blueprintInstances.get(pair.aId);
-          const bpB = blueprintInstances.get(pair.bId);
-          const pA = proxies.get(pair.aId);
-          const pB = proxies.get(pair.bId);
-          if (pair.isTrigger) {
-            if (instA?.onTriggerEnter && pA && pB) instA.onTriggerEnter(pA, pB);
-            if (instB?.onTriggerEnter && pA && pB) instB.onTriggerEnter(pB, pA);
-            if (bpA?.onTriggerEnter && pA && pB) bpA.onTriggerEnter(pA, pB);
-            if (bpB?.onTriggerEnter && pA && pB) bpB.onTriggerEnter(pB, pA);
-          } else {
-            if (instA?.onCollision && pA && pB) instA.onCollision(pA, pB);
-            if (instB?.onCollision && pA && pB) instB.onCollision(pB, pA);
-            if (bpA?.onCollision && pA && pB) bpA.onCollision(pA, pB);
-            if (bpB?.onCollision && pA && pB) bpB.onCollision(pB, pA);
-          }
-        }
-
-        mixers.forEach((entry) => {
-          const playObj = playObjects.find((o) => o.id === entry.entityId);
-          if (playObj?.animationTree?.enabled && playObj.animationTree.active) {
-            const weights = evaluateAnimationTreeWeights(
-              playObj.animationTree,
-              propsRef.current.animations || []
-            );
-            const activeMap = new Map(weights.map((w) => [w.clipId, w]));
-            entry.actions.forEach((act, key) => {
-              const matched = activeMap.get(key);
-              if (matched) {
-                act.enabled = true;
-                act.setEffectiveWeight(matched.weight);
-                act.setEffectiveTimeScale(matched.speed || 1);
-                if (!act.isRunning()) act.play();
-              } else {
-                act.setEffectiveWeight(0);
-              }
+        for (const obj of runtimeObjects) {
+          runtimeBaseTransforms.set(obj.id, {
+            position: { ...obj.transform.position },
+            rotation: { ...obj.transform.rotation },
+            scale: { ...obj.transform.scale },
+          });
+          if (obj.rigidbody) {
+            runtimeVelocities.set(obj.id, {
+              vx: 0,
+              vy: 0,
+              vz: 0,
+              avx: 0,
+              avy: 0,
+              avz: 0,
+              grounded: false,
             });
           }
-          entry.mixer.update(scaledDt);
-        });
-
-        // 4. Sync Three.js nodes
-        for (const obj of playObjects) {
-          const node = objectMap.get(obj.id);
-          if (!node) continue;
-          node.visible = obj.active;
-          node.position.set(
-            obj.transform.position.x,
-            obj.transform.position.y,
-            obj.transform.position.z
-          );
-          node.rotation.set(
-            THREE.MathUtils.degToRad(obj.transform.rotation.x),
-            THREE.MathUtils.degToRad(obj.transform.rotation.y),
-            THREE.MathUtils.degToRad(obj.transform.rotation.z)
-          );
-          node.scale.set(
-            obj.transform.scale.x,
-            obj.transform.scale.y,
-            obj.transform.scale.z
-          );
         }
 
-        keysJustPressed.clear();
-      } else if (!playingNow) {
-        orbit.update();
-      }
+        // Rebuild scene graph bound to runtime clones
+        syncScene();
 
-      // Select active camera (Game view uses scene's MainCamera if available)
-      let renderCam: THREE.Camera = threeRef.current?.activeCam || perspCam;
-      if (propsRef.current.viewMode === 'game') {
-        const sourceList = playingNow ? playObjects : propsRef.current.sceneData.objects;
-        const mainCamObj =
-          sourceList.find((o) => o.active && o.camera?.isMain) ||
-          sourceList.find((o) => o.active && o.camera);
-        if (mainCamObj?.camera) {
-          if (propsRef.current.dimension === '2D' || mainCamObj.camera.projection === 'orthographic') {
-            orthoCam.position.set(
-              mainCamObj.transform.position.x,
-              mainCamObj.transform.position.y,
-              mainCamObj.transform.position.z
+        const api = {
+          input: {
+            GetKey: (code: string) => {
+              const c = normalizeKey(code);
+              if (keysDown.has(c)) return true;
+              const vi = propsRef.current.virtualInputRef?.current;
+              if (vi) {
+                if ((c === 'space' || c === ' ') && vi.jump) return true;
+                if ((c === 'shiftleft' || c === 'shift') && vi.sprint) return true;
+              }
+              return false;
+            },
+            GetKeyDown: (code: string) => keysPressedThisFrame.has(normalizeKey(code)),
+            GetAxis: (axis: string) => {
+              const a = axis.toLowerCase();
+              const bind = propsRef.current.projectSettings.input;
+              const vi = propsRef.current.virtualInputRef?.current;
+              let val = 0;
+              if (a === 'horizontal' || a === 'x') {
+                if (keysDown.has(normalizeKey(bind.moveRight)) || keysDown.has('arrowright') || keysDown.has('keyd')) val += 1;
+                if (keysDown.has(normalizeKey(bind.moveLeft)) || keysDown.has('arrowleft') || keysDown.has('keya')) val -= 1;
+                if (vi && Math.abs(vi.moveX) > 0.05) val = Math.max(-1, Math.min(1, val + vi.moveX));
+              } else if (a === 'vertical' || a === 'y' || a === 'z') {
+                if (keysDown.has(normalizeKey(bind.moveForward)) || keysDown.has('arrowup') || keysDown.has('keyw')) val += 1;
+                if (keysDown.has(normalizeKey(bind.moveBackward)) || keysDown.has('arrowdown') || keysDown.has('keys')) val -= 1;
+                if (vi && Math.abs(vi.moveY) > 0.05) val = Math.max(-1, Math.min(1, val + vi.moveY));
+              }
+              return val;
+            },
+          },
+          debug: {
+            log: (msg: unknown) =>
+              propsRef.current.onLog({
+                level: 'info',
+                message: String(msg),
+                source: 'Runtime',
+              }),
+            warn: (msg: unknown) =>
+              propsRef.current.onLog({
+                level: 'warn',
+                message: String(msg),
+                source: 'Runtime',
+              }),
+            error: (msg: unknown) =>
+              propsRef.current.onLog({
+                level: 'error',
+                message: String(msg),
+                source: 'Runtime',
+              }),
+          },
+          physics: {
+            Raycast: (
+              ox: number,
+              oy: number,
+              oz: number,
+              dx: number,
+              dy: number,
+              dz: number,
+              maxDist = 200
+            ) =>
+              raycastPhysicsWorld(
+                runtimeObjects,
+                { x: ox, y: oy, z: oz },
+                { x: dx, y: dy, z: dz },
+                maxDist
+              ),
+          },
+          time: {
+            get deltaTime() {
+              return Math.min(0.05, lastFrameDt || 0.016);
+            },
+            get elapsed() {
+              return runtimeElapsed;
+            },
+          },
+          findByName: (name: string) => {
+            const target = runtimeObjects.find(
+              (o) => o.name.toLowerCase() === name.toLowerCase()
             );
-            renderCam = orthoCam;
-          } else {
-            gameCam.fov = mainCamObj.camera.fov || 55;
-            gameCam.updateProjectionMatrix();
-            gameCam.position.set(
-              mainCamObj.transform.position.x,
-              mainCamObj.transform.position.y,
-              mainCamObj.transform.position.z
+            return target ? makeProxy(target) : null;
+          },
+        };
+
+        // Compile scripts & visual blueprints for active entities
+        for (const obj of runtimeObjects) {
+          if (!obj.active) continue;
+          const instances: ScriptRuntimeInstance[] = [];
+
+          if (obj.script?.enabled && obj.script.scriptId) {
+            const sAsset = p.scripts.find((s) => s.id === obj.script!.scriptId);
+            if (sAsset) {
+              const res = compileScriptAsset(sAsset, api);
+              if (res.error) {
+                p.onLog({
+                  level: 'error',
+                  message: `Erro ao compilar ${sAsset.name}: ${res.error}`,
+                  source: sAsset.name,
+                });
+              } else if (res.instance) {
+                instances.push(res.instance);
+              }
+            }
+          }
+
+          if (obj.blueprint?.enabled && obj.blueprint.blueprintId) {
+            const bpAsset = p.blueprints.find(
+              (b) => b.id === obj.blueprint!.blueprintId
             );
-            gameCam.rotation.set(
-              THREE.MathUtils.degToRad(mainCamObj.transform.rotation.x),
-              THREE.MathUtils.degToRad(mainCamObj.transform.rotation.y),
-              THREE.MathUtils.degToRad(mainCamObj.transform.rotation.z)
-            );
-            renderCam = gameCam;
+            if (bpAsset) {
+              const bpRes = compileBlueprintAsset(bpAsset, api);
+              if (bpRes.error) {
+                p.onLog({
+                  level: 'error',
+                  message: `Erro no Blueprint ${bpAsset.name}: ${bpRes.error}`,
+                  source: bpAsset.name,
+                });
+              } else if (bpRes.instance) {
+                instances.push(bpRes.instance);
+              }
+            }
+          }
+
+          if (instances.length > 0) {
+            runtimeScripts.set(obj.id, instances);
+            const proxy = makeProxy(obj);
+            for (const inst of instances) {
+              try {
+                inst.onStart?.(proxy);
+              } catch (err) {
+                p.onLog({
+                  level: 'error',
+                  message: `Start() em ${obj.name}: ${err instanceof Error ? err.message : String(err)}`,
+                  source: 'Runtime',
+                });
+              }
+            }
           }
         }
-        gridHelper.visible = false;
-        gizmoHelper.visible = false;
-      } else {
-        gridHelper.visible = propsRef.current.sceneData.environment.gridVisible && !playingNow;
-        gizmoHelper.visible = !playingNow && propsRef.current.toolMode !== 'terrain';
-      }
 
-      // Dynamic chunk streaming LOD update for WorldPartition terrains
-      let chunkStats = {
-        activeChunks: 0,
-        lod0: 0,
-        lod1: 0,
-        lod2: 0,
+        syncActiveCamera();
       };
-      const sourceListForTerrain = playingNow ? playObjects : propsRef.current.sceneData.objects;
-      const wpTerrain = sourceListForTerrain.find(
-        (o) => o.active && o.terrain?.worldPartition?.enabled
-      );
-      if (wpTerrain?.terrain && threeRef.current?.worldStreamer) {
-        chunkStats = threeRef.current.worldStreamer.update(
-          renderCam.position,
-          wpTerrain.terrain,
-          wpTerrain.transform.position.y
-        );
+
+      const stopPlay = () => {
+        runtimeObjects = [];
+        runtimeScripts.clear();
+        runtimeVelocities.clear();
+        runtimeBaseTransforms.clear();
+        runtimeAnimTimes.clear();
+        runtimeActiveClipOverride.clear();
+        prevCollisionKeys.clear();
+        syncScene();
+      };
+
+      let pendingFocusId: string | null = null;
+
+      const focusObject = (id: string) => {
+        const ent = entityMap.get(id);
+        if (!ent || !ent.parent) {
+          pendingFocusId = id;
+          return;
+        }
+        ent.syncHierarchy();
+        const renders = ent.findComponents('render') as pc.RenderComponent[];
+        const box = new pc.BoundingBox();
+        let hasBox = false;
+        for (const rc of renders) {
+          for (const mi of rc.meshInstances) {
+            if (!hasBox) {
+              box.copy(mi.aabb);
+              hasBox = true;
+            } else {
+              box.add(mi.aabb);
+            }
+          }
+        }
+        if (hasBox) {
+          pendingFocusId = null;
+          orbit.target.copy(box.center);
+          const radius = Math.max(0.8, box.halfExtents.length());
+          orbit.distance = Math.max(3.2, Math.min(80, radius * 2.8));
+          orbit.orthoHeight = Math.max(2.5, radius * 2.1);
+        } else {
+          // If this is an imported_model still loading asynchronously, re-focus once mounted
+          const metaObj = propsRef.current.sceneData.objects.find((o) => o.id === id);
+          if (metaObj?.mesh?.geometry === 'imported_model') {
+            pendingFocusId = id;
+          }
+          orbit.target.copy(ent.getPosition());
+          orbit.distance = 6.5;
+        }
+        applyOrbitCamera();
+      };
+
+      const frameSceneBounds = () => {
+        const p = propsRef.current;
+        const objs = p.sceneData.objects;
+        if (objs.length === 0) return;
+
+        const box = new pc.BoundingBox();
+        const tmpBox = new pc.BoundingBox();
+        const fallbackExt = new pc.Vec3(0.75, 0.75, 0.75);
+        let hasBox = false;
+        let visualCount = 0;
+        let hasImportedModel = false;
+
+        for (const obj of objs) {
+          if (!obj.active) continue;
+          if (obj.mesh?.geometry === 'imported_model') hasImportedModel = true;
+          const isGroundTag = obj.tag === 'Ground' || /^ground$|^floor$|^ch[aã]o$/i.test(obj.name.trim());
+          const sx = Math.abs(obj.transform.scale.x ?? 1);
+          const sy = Math.abs(obj.transform.scale.y ?? 1);
+          const sz = Math.abs(obj.transform.scale.z ?? 1);
+          if (isGroundTag && Math.max(sx, sz) >= 20 && sy <= 2) continue;
+
+          const ent = entityMap.get(obj.id);
+          if (!ent || !ent.parent) continue;
+
+          const renders = ent.findComponents('render') as pc.RenderComponent[];
+          let addedRender = false;
+          for (const rc of renders) {
+            for (const mi of rc.meshInstances) {
+              const aabb = mi.aabb;
+              const hx = aabb.halfExtents.x;
+              const hy = aabb.halfExtents.y;
+              const hz = aabb.halfExtents.z;
+              if (!Number.isFinite(hx) || !Number.isFinite(hy) || !Number.isFinite(hz)) continue;
+              if (!Number.isFinite(aabb.center.x) || !Number.isFinite(aabb.center.y) || !Number.isFinite(aabb.center.z)) continue;
+              // Skip huge flat background planes so framing focuses on actual level geometry
+              if (Math.max(hx, hz) > 60 && hy < 2) continue;
+              if (!hasBox) {
+                box.copy(aabb);
+                hasBox = true;
+              } else {
+                box.add(aabb);
+              }
+              addedRender = true;
+            }
+          }
+
+          if (addedRender) {
+            visualCount += 1;
+          } else if (obj.mesh) {
+            // Async GLB/FBX may still be mounting — include its world position
+            const wp = ent.getPosition();
+            if (Number.isFinite(wp.x) && Number.isFinite(wp.y) && Number.isFinite(wp.z)) {
+              tmpBox.center.copy(wp);
+              tmpBox.halfExtents.copy(fallbackExt);
+              if (!hasBox) {
+                box.copy(tmpBox);
+                hasBox = true;
+              } else {
+                box.add(tmpBox);
+              }
+              visualCount += 1;
+            }
+          }
+        }
+
+        if (!hasBox) return;
+        const radius = Math.max(1.2, box.halfExtents.length());
+        if (!Number.isFinite(radius)) return;
+        const distFromOrigin = box.center.length();
+        const is2D = p.dimension === '2D';
+        const shouldReframe =
+          distFromOrigin > 3.5 ||
+          radius > 7 ||
+          hasImportedModel ||
+          visualCount >= 4 ||
+          (is2D && (distFromOrigin > 1.5 || radius > 5));
+
+        if (!shouldReframe) return;
+
+        orbit.target.set(box.center.x, box.center.y, is2D ? 0 : box.center.z);
+        orbit.distance = Math.max(6, Math.min(180, radius * 2.4));
+        orbit.orthoHeight = Math.max(4, Math.min(60, radius * 1.45));
+        applyOrbitCamera();
+      };
+
+      const snapAxis = (axis: 'x' | 'y' | 'z') => {
+        if (propsRef.current.dimension === '2D') return;
+        if (axis === 'x') {
+          orbit.yaw = 90;
+          orbit.pitch = 2;
+        } else if (axis === 'y') {
+          orbit.yaw = 0;
+          orbit.pitch = 88;
+        } else {
+          orbit.yaw = 0;
+          orbit.pitch = 2;
+        }
+        applyOrbitCamera();
+      };
+
+      // Terrain brush sculpting helper
+      let sculpting = false;
+      let sculptDirtyObjId: string | null = null;
+      let sculptWorldDirty = false;
+
+      const applyTerrainBrushAt = (clientX: number, clientY: number) => {
+        const p = propsRef.current;
+        const tObj = p.sceneData.objects.find((o) => o.active && o.terrain);
+        if (!tObj?.terrain) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const hit = raycastTerrainHeightmap(editorCam, sx, sy, tObj);
+        if (!hit) return;
+
+        if (tObj.terrain.worldPartition?.enabled && worldStreamer && worldChunkDraft) {
+          const nextChunks = applyBrushToWorldChunks(
+            hit.x,
+            hit.z,
+            { ...tObj.terrain.worldPartition, chunks: worldChunkDraft },
+            p.brushRadius,
+            p.brushStrength * 0.25,
+            p.terrainBrush
+          );
+          const modifiedKeys = Object.keys(nextChunks).filter(
+            (k) => nextChunks[k] !== worldChunkDraft![k]
+          );
+          if (modifiedKeys.length > 0) {
+            worldChunkDraft = nextChunks;
+            worldStreamer.updateConfig(
+              {
+                ...tObj.terrain,
+                worldPartition: { ...tObj.terrain.worldPartition, chunks: worldChunkDraft },
+              },
+              tObj.transform.position.y
+            );
+            worldStreamer.rebuildChunkKeys(modifiedKeys);
+            sculptDirtyObjId = tObj.id;
+            sculptWorldDirty = true;
+          }
+          return;
+        }
+
+        const entry = terrainMeshes.get(tObj.id);
+        if (!entry) return;
+        const { size, segments } = tObj.terrain;
+        const cols = segments + 1;
+        const half = size * 0.5;
+        const rad = Math.max(0.5, p.brushRadius);
+        const strength = p.brushStrength * 0.16;
+        const deltas = entry.deltas;
+        let changed = false;
+
+        let targetFlat = 0;
+        if (p.terrainBrush === 'flatten' || p.terrainBrush === 'smooth') {
+          const cx = Math.max(0, Math.min(segments, Math.round(((hit.x + half) / size) * segments)));
+          const cz = Math.max(0, Math.min(segments, Math.round(((hit.z + half) / size) * segments)));
+          targetFlat = deltas[cz * cols + cx] || 0;
+        }
+
+        for (let z = 0; z < cols; z++) {
+          const vz = (z / segments) * size - half;
+          const dz = vz - hit.z;
+          if (Math.abs(dz) > rad) continue;
+          for (let x = 0; x < cols; x++) {
+            const vx = (x / segments) * size - half;
+            const dx = vx - hit.x;
+            const d = Math.hypot(dx, dz);
+            if (d > rad) continue;
+            const falloff = Math.cos((d / rad) * Math.PI * 0.5);
+            const w = falloff * falloff;
+            const idx = z * cols + x;
+            if (p.terrainBrush === 'raise') {
+              deltas[idx] += strength * w;
+            } else if (p.terrainBrush === 'lower') {
+              deltas[idx] -= strength * w;
+            } else if (p.terrainBrush === 'flatten') {
+              deltas[idx] += (targetFlat - deltas[idx]) * Math.min(1, w * 0.35);
+            } else if (p.terrainBrush === 'smooth') {
+              let sum = 0;
+              let cnt = 0;
+              for (let oz = -1; oz <= 1; oz++) {
+                for (let ox = -1; ox <= 1; ox++) {
+                  const nx = x + ox;
+                  const nz = z + oz;
+                  if (nx >= 0 && nx < cols && nz >= 0 && nz < cols) {
+                    sum += deltas[nz * cols + nx];
+                    cnt++;
+                  }
+                }
+              }
+              const avg = cnt > 0 ? sum / cnt : deltas[idx];
+              deltas[idx] += (avg - deltas[idx]) * Math.min(1, w * 0.45);
+            }
+            changed = true;
+          }
+        }
+
+        if (changed) {
+          buildTerrainPlayCanvasMesh(device, { ...tObj.terrain, heightDeltas: deltas }, entry.mesh);
+          sculptDirtyObjId = tObj.id;
+          sculptWorldDirty = false;
+        }
+      };
+
+      // Pointer & Touch Controller (Mouse orbit/pan/zoom + 1/2-finger touch + ray-picking)
+      const activePointers = new Map<number, { x: number; y: number }>();
+      let pointerDownInfo: {
+        id: number;
+        button: number;
+        startX: number;
+        startY: number;
+        lastX: number;
+        lastY: number;
+        moved: number;
+        mode: 'orbit' | 'pan' | 'none';
+      } | null = null;
+      let pinchLastDist = 0;
+      let pinchLastMid = { x: 0, y: 0 };
+      let rmbHeld = false;
+
+      const onPointerDown = (e: PointerEvent) => {
+        if (propsRef.current.isPlaying || propsRef.current.viewMode === 'game') return;
+        // Let official PlayCanvas Gizmo capture first if user clicked a gizmo arrow
+        if (gizmoDragging || gizmoPointerDown) return;
+
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          pinchLastDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          pinchLastMid = {
+            x: (pts[0].x + pts[1].x) * 0.5,
+            y: (pts[0].y + pts[1].y) * 0.5,
+          };
+          if (pointerDownInfo) pointerDownInfo.moved = 999;
+          return;
+        }
+
+        if (
+          e.button === 0 &&
+          propsRef.current.toolMode === 'terrain' &&
+          propsRef.current.sceneData.objects.some((o) => o.active && o.terrain)
+        ) {
+          sculpting = true;
+          applyTerrainBrushAt(e.clientX, e.clientY);
+          return;
+        }
+
+        if (e.button === 2) rmbHeld = true;
+
+        const is2D = propsRef.current.dimension === '2D';
+        const isPan =
+          is2D ||
+          e.button === 1 ||
+          e.button === 2 ||
+          (e.button === 0 && e.shiftKey);
+
+        pointerDownInfo = {
+          id: e.pointerId,
+          button: e.button,
+          startX: e.clientX,
+          startY: e.clientY,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          moved: 0,
+          mode: isPan ? 'pan' : 'orbit',
+        };
+      };
+
+      const onPointerMove = (e: PointerEvent) => {
+        if (gizmoDragging || gizmoPointerDown) {
+          if (pointerDownInfo) pointerDownInfo.moved = 999;
+          return;
+        }
+
+        if (sculpting) {
+          applyTerrainBrushAt(e.clientX, e.clientY);
+          return;
+        }
+
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        // Two-finger pinch zoom & pan on touch devices
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const mid = {
+            x: (pts[0].x + pts[1].x) * 0.5,
+            y: (pts[0].y + pts[1].y) * 0.5,
+          };
+          if (pinchLastDist > 0) {
+            const scale = pinchLastDist / Math.max(10, dist);
+            if (propsRef.current.dimension === '2D') {
+              orbit.orthoHeight = Math.max(1.2, Math.min(80, orbit.orthoHeight * scale));
+            } else {
+              orbit.distance = Math.max(1.2, Math.min(280, orbit.distance * scale));
+            }
+          }
+          const dx = mid.x - pinchLastMid.x;
+          const dy = mid.y - pinchLastMid.y;
+          const panSpeed =
+            propsRef.current.dimension === '2D'
+              ? (orbit.orthoHeight * 2) / Math.max(1, canvas.clientHeight)
+              : orbit.distance * 0.0018;
+          orbit.target.sub(editorCamEntity.right.clone().mulScalar(dx * panSpeed));
+          orbit.target.add(editorCamEntity.up.clone().mulScalar(dy * panSpeed));
+          pinchLastDist = dist;
+          pinchLastMid = mid;
+          applyOrbitCamera();
+          return;
+        }
+
+        if (!pointerDownInfo || pointerDownInfo.id !== e.pointerId) return;
+        const dx = e.clientX - pointerDownInfo.lastX;
+        const dy = e.clientY - pointerDownInfo.lastY;
+        pointerDownInfo.lastX = e.clientX;
+        pointerDownInfo.lastY = e.clientY;
+        pointerDownInfo.moved += Math.hypot(dx, dy);
+
+        if (pointerDownInfo.moved < 3) return;
+
+        if (pointerDownInfo.mode === 'orbit') {
+          orbit.yaw -= dx * 0.34;
+          orbit.pitch = Math.max(-85, Math.min(88, orbit.pitch + dy * 0.34));
+          applyOrbitCamera();
+        } else if (pointerDownInfo.mode === 'pan') {
+          if (e.buttons === 2 && propsRef.current.dimension === '3D' && !e.shiftKey) {
+            // Right-mouse drag orbits like Godot/Unreal/PlayCanvas
+            orbit.yaw -= dx * 0.34;
+            orbit.pitch = Math.max(-85, Math.min(88, orbit.pitch + dy * 0.34));
+          } else {
+            const panSpeed =
+              propsRef.current.dimension === '2D'
+                ? (orbit.orthoHeight * 2) / Math.max(1, canvas.clientHeight)
+                : orbit.distance * 0.0018;
+            orbit.target.sub(editorCamEntity.right.clone().mulScalar(dx * panSpeed));
+            orbit.target.add(editorCamEntity.up.clone().mulScalar(dy * panSpeed));
+          }
+          applyOrbitCamera();
+        }
+      };
+
+      const onPointerUp = (e: PointerEvent) => {
+        activePointers.delete(e.pointerId);
+        if (e.button === 2) rmbHeld = false;
+
+        if (sculpting) {
+          sculpting = false;
+          if (sculptDirtyObjId) {
+            if (sculptWorldDirty && worldChunkDraft && propsRef.current.onSculptWorldChunks) {
+              const copy: Record<string, number[]> = {};
+              for (const [k, arr] of Object.entries(worldChunkDraft)) copy[k] = [...arr];
+              propsRef.current.onSculptWorldChunks(sculptDirtyObjId, copy);
+            } else {
+              const entry = terrainMeshes.get(sculptDirtyObjId);
+              if (entry) {
+                propsRef.current.onSculptTerrain(sculptDirtyObjId, [...entry.deltas]);
+              }
+            }
+          }
+          sculptDirtyObjId = null;
+          sculptWorldDirty = false;
+          return;
+        }
+
+        const wasGizmo = gizmoDragging || gizmoPointerDown;
+        const info = pointerDownInfo;
+        if (info && info.id === e.pointerId) {
+          pointerDownInfo = null;
+          const justEndedGizmo = performance.now() - gizmoLastEndTime < 140;
+          if (
+            info.button === 0 &&
+            info.moved < 6 &&
+            !wasGizmo &&
+            !justEndedGizmo &&
+            !propsRef.current.isPlaying &&
+            propsRef.current.viewMode === 'viewport' &&
+            propsRef.current.toolMode !== 'terrain'
+          ) {
+            const rect = canvas.getBoundingClientRect();
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
+            const hit = pickPlayCanvasEntity(
+              editorCam,
+              sx,
+              sy,
+              entityMap,
+              propsRef.current.sceneData.objects,
+              true
+            );
+            if (hit) {
+              const hitObj = propsRef.current.sceneData.objects.find((o) => o.id === hit.id);
+              const isHugeBackgroundFloor =
+                hitObj &&
+                hitObj.tag === 'Ground' &&
+                Math.abs(hitObj.transform.scale.x) >= 18 &&
+                Math.abs(hitObj.transform.scale.z) >= 18;
+              // Clicking huge background ground floor deselects current object so gizmo arrows disappear cleanly
+              if (isHugeBackgroundFloor) {
+                propsRef.current.onSelectObject(null);
+              } else {
+                propsRef.current.onSelectObject(hit.id);
+              }
+            } else {
+              // Clicked empty sky / infinite floor -> deselect & hide gizmo arrows
+              propsRef.current.onSelectObject(null);
+            }
+          }
+        }
+
+        // Safety reset in case pointer was released outside canvas or canceled mid-gizmo interaction
+        if (activePointers.size === 0) {
+          const noButtonsHeld = e.buttons === 0;
+          queueMicrotask(() => {
+            if (activePointers.size === 0 && noButtonsHeld) {
+              gizmoPointerDown = false;
+              gizmoDragging = false;
+            }
+          });
+        }
+      };
+
+      const onWindowBlur = () => {
+        activePointers.clear();
+        pointerDownInfo = null;
+        rmbHeld = false;
+        sculpting = false;
+        gizmoPointerDown = false;
+        gizmoDragging = false;
+      };
+
+      const onWheel = (e: WheelEvent) => {
+        if (propsRef.current.isPlaying || propsRef.current.viewMode === 'game') return;
+        e.preventDefault();
+        const factor = Math.exp(e.deltaY * 0.0012);
+        if (propsRef.current.dimension === '2D') {
+          orbit.orthoHeight = Math.max(1.2, Math.min(80, orbit.orthoHeight * factor));
+        } else {
+          orbit.distance = Math.max(1.1, Math.min(280, orbit.distance * factor));
+        }
+        applyOrbitCamera();
+      };
+
+      const onContextMenu = (e: MouseEvent) => e.preventDefault();
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        const isTyping =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          (e.target as HTMLElement | null)?.isContentEditable;
+        if (isTyping) return;
+
+        const code = normalizeKey(e.code || e.key);
+        if (!keysDown.has(code)) {
+          keysPressedThisFrame.add(code);
+        }
+        keysDown.add(code);
+        keysDown.add(normalizeKey(e.key));
+
+        if (!propsRef.current.isPlaying && !rmbHeld) {
+          if (e.key === 'Escape') {
+            propsRef.current.onSelectObject(null);
+          } else if (e.code === 'KeyW' && !e.ctrlKey && !e.metaKey) {
+            propsRef.current.onChangeToolMode('translate');
+          } else if (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey) {
+            propsRef.current.onChangeToolMode('rotate');
+          } else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) {
+            propsRef.current.onChangeToolMode('scale');
+          } else if (e.code === 'KeyF' && propsRef.current.selectedId) {
+            focusObject(propsRef.current.selectedId);
+          }
+        }
+      };
+
+      const onKeyUp = (e: KeyboardEvent) => {
+        keysDown.delete(normalizeKey(e.code || e.key));
+        keysDown.delete(normalizeKey(e.key));
+      };
+
+      canvas.addEventListener('pointerdown', onPointerDown);
+      // Capture phase ensures orbiting across a gizmo arrow never drops pointermove/pointerup due to Gizmo.stopPropagation()
+      window.addEventListener('pointermove', onPointerMove, true);
+      window.addEventListener('pointerup', onPointerUp, true);
+      window.addEventListener('pointercancel', onPointerUp, true);
+      window.addEventListener('blur', onWindowBlur);
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+      canvas.addEventListener('contextmenu', onContextMenu);
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+
+      const resizeObserver = new ResizeObserver(resizeToContainer);
+      if (container) resizeObserver.observe(container);
+
+      // Metrics & sky drift loop inside PlayCanvas's official app.on('update', dt)
+      let elapsed = 0;
+      let lastFrameDt = 0.016;
+      let frameCount = 0;
+      let metricAccum = 0;
+      let axisAccum = 0;
+      let lastChunkStats = { activeChunks: 0, lod0: 0, lod1: 0, lod2: 0 };
+      const skyRotQuat = new pc.Quat();
+      const invCamRot = new pc.Quat();
+      const vx = new pc.Vec3();
+      const vy = new pc.Vec3();
+      const vz = new pc.Vec3();
+
+      app.on('update', (rawDt: number) => {
+        if (disposed) return;
+        const dt = Math.min(0.05, Math.max(0.0001, rawDt));
+        lastFrameDt = dt;
+        const p = propsRef.current;
+        elapsed += dt;
+
+        // Subtle live cloud drift on the skybox cubemap
+        skyRotQuat.setFromEulerAngles(0, elapsed * 0.28, 0);
+        app.scene.skyboxRotation = skyRotQuat;
+
+        // Right-mouse WASD/QE free-fly camera in edit mode
+        if (!p.isPlaying && rmbHeld && p.dimension === '3D') {
+          const flySpeed = (keysDown.has('shiftleft') ? 22 : 9) * dt;
+          if (keysDown.has('keyw')) orbit.target.add(editorCamEntity.forward.clone().mulScalar(flySpeed));
+          if (keysDown.has('keys')) orbit.target.sub(editorCamEntity.forward.clone().mulScalar(flySpeed));
+          if (keysDown.has('keyd')) orbit.target.add(editorCamEntity.right.clone().mulScalar(flySpeed));
+          if (keysDown.has('keya')) orbit.target.sub(editorCamEntity.right.clone().mulScalar(flySpeed));
+          if (keysDown.has('keye')) orbit.target.y += flySpeed;
+          if (keysDown.has('keyq')) orbit.target.y -= flySpeed;
+          applyOrbitCamera();
+        }
+
+        // Keep infinite floor centered under active camera
+        const camPos = editorCamEntity.getPosition();
+        if (floorEntity.enabled) {
+          floorEntity.setPosition(
+            Math.round(camPos.x / 20) * 20,
+            -0.004,
+            Math.round(camPos.z / 20) * 20
+          );
+        }
+
+        // Update animated PBR shader presets, water waves & vegetation sway
+        for (const h of animatedMats) h.update(elapsed);
+        for (const w of animatedWaters) w.update(elapsed);
+        for (const v of animatedVegs) v.update(elapsed);
+
+        // Stream WorldPartition terrain chunks around active camera
+        if (worldStreamer) {
+          lastChunkStats = worldStreamer.update(camPos.x, camPos.z);
+        } else {
+          lastChunkStats = { activeChunks: 0, lod0: 0, lod1: 0, lod2: 0 };
+        }
+
+        // Execute REAL Play mode (scripts, blueprints, rigidbody physics, procedural & skeletal animations)
+        if (p.isPlaying && !p.isPaused) {
+          const scaledDt = dt * Math.max(0.05, Math.min(4, p.projectSettings.timeScale || 1));
+          runtimeElapsed += scaledDt;
+
+          // 1. Run Scripts & Visual Blueprints onUpdate
+          for (const obj of runtimeObjects) {
+            if (!obj.active) continue;
+            const insts = runtimeScripts.get(obj.id);
+            if (!insts?.length) continue;
+            const proxy = makeProxy(obj);
+            for (const inst of insts) {
+              try {
+                inst.onUpdate?.(proxy, scaledDt);
+              } catch (err) {
+                p.onLog({
+                  level: 'error',
+                  message: `Update() em ${obj.name}: ${err instanceof Error ? err.message : String(err)}`,
+                  source: 'Runtime',
+                });
+              }
+            }
+          }
+
+          // 2. Step fixed/substep rigidbody physics & terrain/collider resolution
+          const collisions = stepPhysicsWorld(
+            runtimeObjects,
+            runtimeVelocities,
+            scaledDt,
+            p.dimension,
+            p.projectSettings.gravity || { x: 0, y: -19.6, z: 0 },
+            p.projectSettings.physicsSubsteps || 2
+          );
+
+          // 3. Fire collision & trigger enter callbacks
+          const currCollisionKeys = new Set<string>();
+          for (const pair of collisions) {
+            const key = pair.aId < pair.bId ? `${pair.aId}|${pair.bId}` : `${pair.bId}|${pair.aId}`;
+            currCollisionKeys.add(key);
+            if (!prevCollisionKeys.has(key)) {
+              const objA = runtimeObjects.find((o) => o.id === pair.aId);
+              const objB = runtimeObjects.find((o) => o.id === pair.bId);
+              if (objA && objB) {
+                const pA = makeProxy(objA);
+                const pB = makeProxy(objB);
+                for (const inst of runtimeScripts.get(objA.id) || []) {
+                  try {
+                    if (pair.isTrigger) inst.onTriggerEnter?.(pA, pB);
+                    else inst.onCollision?.(pA, pB);
+                  } catch {
+                    // Logged inside runtime error guard
+                  }
+                }
+                for (const inst of runtimeScripts.get(objB.id) || []) {
+                  try {
+                    if (pair.isTrigger) inst.onTriggerEnter?.(pB, pA);
+                    else inst.onCollision?.(pB, pA);
+                  } catch {
+                    // Logged inside runtime error guard
+                  }
+                }
+              }
+            }
+          }
+          prevCollisionKeys.clear();
+          for (const k of currCollisionKeys) prevCollisionKeys.add(k);
+
+          // 4. Procedural animators & skeletal AnimationPlayer / AnimationTree
+          for (const obj of runtimeObjects) {
+            if (!obj.active) continue;
+            const ent = entityMap.get(obj.id);
+            if (!ent) continue;
+
+            if (obj.animator?.playing && obj.animator.clip !== 'none') {
+              const base = runtimeBaseTransforms.get(obj.id);
+              const sp = obj.animator.speed || 1;
+              const amp = obj.animator.amplitude || 1;
+              const t = runtimeElapsed * sp;
+              if (obj.animator.clip === 'spin') {
+                obj.transform.rotation.y += 90 * sp * scaledDt;
+              } else if (obj.animator.clip === 'bob' && base) {
+                obj.transform.position.y = base.position.y + Math.sin(t * 2.5) * 0.45 * amp;
+              } else if (obj.animator.clip === 'patrol_x' && base) {
+                obj.transform.position.x = base.position.x + Math.sin(t) * 2.5 * amp;
+              } else if (obj.animator.clip === 'patrol_z' && base) {
+                obj.transform.position.z = base.position.z + Math.sin(t) * 2.5 * amp;
+              } else if (obj.animator.clip === 'pulse' && base) {
+                const s = 1 + Math.sin(t * 3.5) * 0.16 * amp;
+                obj.transform.scale.x = base.scale.x * s;
+                obj.transform.scale.y = base.scale.y * s;
+                obj.transform.scale.z = base.scale.z * s;
+              }
+            }
+
+            // Write updated transform straight onto real PlayCanvas Entity
+            ent.enabled = obj.active;
+            ent.setLocalPosition(
+              obj.transform.position.x,
+              obj.transform.position.y,
+              obj.transform.position.z
+            );
+            ent.setLocalEulerAngles(
+              obj.transform.rotation.x,
+              obj.transform.rotation.y,
+              obj.transform.rotation.z
+            );
+            ent.setLocalScale(
+              obj.transform.scale.x,
+              obj.transform.scale.y,
+              obj.transform.scale.z
+            );
+
+            // Skeletal keyframe playback / AnimationTree blending
+            const bMap = boneMaps.get(obj.id);
+            const tAnim = (runtimeAnimTimes.get(obj.id) ?? 0) + scaledDt * (obj.animationPlayer?.speedScale ?? obj.skeletonRig?.speed ?? 1);
+            runtimeAnimTimes.set(obj.id, tAnim);
+
+            if (obj.animationTree?.enabled && obj.animationTree.active && p.animations.length > 0) {
+              const weights = evaluateAnimationTreeWeights(obj.animationTree, p.animations);
+              const samples: Array<{ snapshot: ClipSampleSnapshot; weight: number }> = [];
+              for (const w of weights) {
+                const clip = p.animations.find((c) => c.id === w.clipId);
+                if (clip && w.weight > 0.001) {
+                  samples.push({
+                    snapshot: sampleClipSnapshotAtTime(clip, tAnim * (w.speed ?? 1)),
+                    weight: w.weight,
+                  });
+                }
+              }
+              if (samples.length > 0) {
+                applySnapshotToPlayCanvasEntity(obj, ent, bMap, blendClipSnapshots(samples));
+              }
+            } else {
+              const overrideId = runtimeActiveClipOverride.get(obj.id);
+              const clipId =
+                overrideId !== undefined
+                  ? overrideId
+                  : obj.animationPlayer?.enabled && obj.animationPlayer.playing
+                    ? obj.animationPlayer.currentClipId || obj.animationPlayer.autoplayClipId
+                    : obj.skeletonRig?.enabled && obj.skeletonRig.playing
+                      ? obj.skeletonRig.activeClipId
+                      : null;
+              if (clipId) {
+                const clip = p.animations.find((c) => c.id === clipId);
+                if (clip) {
+                  applySnapshotToPlayCanvasEntity(
+                    obj,
+                    ent,
+                    bMap,
+                    sampleClipSnapshotAtTime(clip, tAnim)
+                  );
+                }
+              }
+            }
+          }
+        }
+
+        // Clear single-frame key presses after simulation tick
+        keysPressedThisFrame.clear();
+
+        // Editor-only infinite grid, XYZ floor axis lines, camera/light helpers & selection wireframe
+        if (p.viewMode === 'viewport' && !p.isPlaying) {
+          drawPlayCanvasInfiniteGrid(app, camPos, p.dimension, p.sceneData.environment);
+
+          for (const obj of p.sceneData.objects) {
+            if (!obj.active) continue;
+            const ent = entityMap.get(obj.id);
+            if (!ent) continue;
+            const isSel = obj.id === p.selectedId;
+            if (obj.camera) {
+              drawCameraFrustumHelper(app, ent, isSel);
+            }
+            if (obj.light) {
+              drawLightHelper(app, ent, obj.light.kind, obj.light.color, isSel);
+            }
+            if (p.showColliders && obj.collider) {
+              drawColliderWireframe(app, obj, obj.collider, ent);
+            }
+          }
+
+          if (p.selectedId && entityMap.has(p.selectedId)) {
+            drawSelectionBounds(app, entityMap.get(p.selectedId)!);
+          }
+        } else if (p.showColliders) {
+          const list = p.isPlaying ? runtimeObjects : p.sceneData.objects;
+          for (const obj of list) {
+            if (obj.active && obj.collider) {
+              drawColliderWireframe(app, obj, obj.collider, entityMap.get(obj.id));
+            }
+          }
+        }
+
+        // Update top-right 3D axis orientation gizmo (~20Hz)
+        axisAccum += dt;
+        if (axisAccum >= 0.05 && p.viewMode === 'viewport') {
+          axisAccum = 0;
+          invCamRot.copy(editorCamEntity.getRotation()).invert();
+          invCamRot.transformVector(pc.Vec3.RIGHT, vx);
+          invCamRot.transformVector(pc.Vec3.UP, vy);
+          invCamRot.transformVector(pc.Vec3.BACK, vz);
+          const rad = 22;
+          setAxisCoords({
+            x: { x: vx.x * rad, y: -vx.y * rad, z: vx.z },
+            y: { x: vy.x * rad, y: -vy.y * rad, z: vy.z },
+            z: { x: vz.x * rad, y: -vz.y * rad, z: vz.z },
+          });
+        }
+
+        // Report real PlayCanvas GPU metrics twice per second
+        frameCount++;
+        metricAccum += dt;
+        if (metricAccum >= 0.5) {
+          const fps = Math.max(1, Math.round(frameCount / metricAccum));
+          const drawCalls = app.stats?.drawCalls?.total ?? 0;
+          const triangles = countPlayCanvasTriangles(sceneRoot);
+          const objs = p.isPlaying ? runtimeObjects : p.sceneData.objects;
+          const visibleLights = objs.filter((o) => o.active && o.light).length;
+          const lodSummary =
+            lastChunkStats.activeChunks > 0
+              ? `L0:${lastChunkStats.lod0} L1:${lastChunkStats.lod1} L2:${lastChunkStats.lod2}`
+              : '';
+
+          setHudStats({
+            fps,
+            drawCalls,
+            backend: backendShort,
+            activeChunks: lastChunkStats.activeChunks,
+            lodSummary,
+          });
+          p.onMetrics({
+            fps,
+            drawCalls,
+            triangles,
+            objectCount: objs.length,
+            visibleLights,
+            culledLights: 0,
+            activeChunks: lastChunkStats.activeChunks,
+            loadedLodCounts: {
+              lod0: lastChunkStats.lod0,
+              lod1: lastChunkStats.lod1,
+              lod2: lastChunkStats.lod2,
+            },
+            gpuBackend: `${backendShort} · ${gpuRendererName}`,
+          });
+
+          frameCount = 0;
+          metricAccum = 0;
+        }
+      });
+
+      const handle: PlayCanvasEngineHandle = {
+        app,
+        editorCamEntity,
+        sceneRoot,
+        entityMap,
+        syncScene,
+        syncGizmo,
+        syncCameraMode,
+        syncActiveCamera,
+        focusObject,
+        frameSceneBounds,
+        snapAxis,
+        startPlay,
+        stopPlay,
+      };
+      engineRef.current = handle;
+
+      // Build initial scene and start the real PlayCanvas engine loop
+      syncScene();
+      frameSceneBounds();
+      let mountReframeTimer: number | null = null;
+      if (propsRef.current.sceneData.objects.some((o) => o.active && o.mesh?.geometry === 'imported_model')) {
+        mountReframeTimer = window.setTimeout(() => {
+          if (!disposed) frameSceneBounds();
+        }, 450);
       }
-
-      // Keep sky dome centered on camera so horizon never clips
-      skyDome.position.copy(renderCam.position);
-
-      const cfg = propsRef.current.projectSettings;
-      const clusterStats = clusterEngine.evaluateLights(
-        rootGroup,
-        renderCam,
-        cfg.renderMethod
-      );
-
-      const useComposer =
-        hdrPipelineValid &&
-        cfg.renderMethod !== 'compatibility' &&
-        cfg.bloomEnabled &&
-        renderer.domElement.width > 0 &&
-        renderer.domElement.height > 0;
-
-      if (useComposer) {
-        renderPass.camera = renderCam;
-        bloomPass.enabled = true;
-        bloomPass.strength = Math.min(0.45, cfg.bloomIntensity);
-        bloomPass.threshold = Math.max(1.35, cfg.bloomThreshold);
-        composer.render(dt);
-      } else {
-        renderer.render(scene, renderCam);
+      if (propsRef.current.isPlaying) {
+        wasPlayingRef.current = true;
+        startPlay();
       }
+      app.start();
 
-      // Smoothly update top-right 3D Axis Orientation Gizmo in real time
-      const invQ = renderCam.quaternion.clone().invert();
-      const vx = new THREE.Vector3(1, 0, 0).applyQuaternion(invQ);
-      const vy = new THREE.Vector3(0, 1, 0).applyQuaternion(invQ);
-      const vz = new THREE.Vector3(0, 0, 1).applyQuaternion(invQ);
+      cleanupFn = () => {
+        if (mountReframeTimer !== null) {
+          window.clearTimeout(mountReframeTimer);
+          mountReframeTimer = null;
+        }
+        resizeObserver.disconnect();
+        canvas.removeEventListener('pointerdown', onPointerDown);
+        window.removeEventListener('pointermove', onPointerMove, true);
+        window.removeEventListener('pointerup', onPointerUp, true);
+        window.removeEventListener('pointercancel', onPointerUp, true);
+        window.removeEventListener('blur', onWindowBlur);
+        canvas.removeEventListener('wheel', onWheel);
+        canvas.removeEventListener('contextmenu', onContextMenu);
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
 
-      frameCounter++;
-      metricTimer += dt;
-      if (metricTimer >= 0.08) {
-        setAxisCoords({
-          x: { x: vx.x * 24, y: -vx.y * 24, z: vx.z },
-          y: { x: vy.x * 24, y: -vy.y * 24, z: vy.z },
-          z: { x: vz.x * 24, y: -vz.y * 24, z: vz.z },
-        });
-      }
-
-      if (metricTimer >= 0.5) {
-        const nextFps = Math.round(frameCounter / metricTimer);
-        const calls = renderer.info.render.calls;
-        const backendLabel = `${getRenderMethodLabel(cfg.renderMethod)}`;
-        const lodSummary =
-          chunkStats.activeChunks > 0
-            ? `L0:${chunkStats.lod0} L1:${chunkStats.lod1} L2:${chunkStats.lod2}`
-            : '';
-        setHudStats({
-          fps: nextFps,
-          drawCalls: calls,
-          clusters: clusterStats.activeClusters,
-          backend: backendLabel,
-          activeChunks: chunkStats.activeChunks,
-          lodSummary,
-        });
-        propsRef.current.onMetrics({
-          fps: nextFps,
-          drawCalls: calls,
-          triangles: renderer.info.render.triangles,
-          objectCount: propsRef.current.sceneData.objects.length,
-          activeClusters: clusterStats.activeClusters,
-          visibleLights: clusterStats.visibleLights,
-          culledLights: clusterStats.culledLights,
-          activeChunks: chunkStats.activeChunks,
-          loadedLodCounts: {
-            lod0: chunkStats.lod0,
-            lod1: chunkStats.lod1,
-            lod2: chunkStats.lod2,
-          },
-          gpuBackend: `${backendLabel} · ${gpuInfo.webgpuSupported ? gpuInfo.webgpuBackendLabel : gpuInfo.rendererName}`,
-        });
-
-        frameCounter = 0;
-        metricTimer = 0;
-      }
-
-      if (isSoftwareGl) {
-        afterDraw(tick);
-      } else {
-        frameId = requestAnimationFrame(tick);
-      }
+        for (const g of allGizmos) {
+          try {
+            g.detach();
+            g.destroy();
+          } catch {
+            // Safe teardown
+          }
+        }
+        worldStreamer?.dispose();
+        disposePlayCanvasSkyState(skyState);
+        for (const tex of texCache.values()) {
+          try {
+            tex.destroy();
+          } catch {
+            // Safe teardown
+          }
+        }
+        texCache.clear();
+        containerCache.clear();
+        try {
+          app.destroy();
+        } catch {
+          // Safe teardown
+        }
+        engineRef.current = null;
+      };
     }
 
-    tick();
+    void bootPlayCanvas();
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
-      resizeObserver.disconnect();
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      renderer.domElement.removeEventListener(
-        'webglcontextlost',
-        handleContextLost
-      );
-      renderer.domElement.removeEventListener(
-        'webglcontextrestored',
-        handleContextRestored
-      );
-      mixers.forEach((m) => m.mixer.stopAllAction());
-      mixers.clear();
-      threeRef.current?.worldStreamer?.dispose();
-      if (currentEnvTexture) currentEnvTexture.dispose();
-      skyDome.geometry.dispose();
-      if (skyDome.material instanceof THREE.Material) skyDome.material.dispose();
-      bloomPass.dispose();
-      outputPass.dispose();
-      hdrTarget.dispose();
-      composer.dispose();
-      transformCtrl.dispose();
-      orbit.dispose();
-      renderer.dispose();
-      threeRef.current = null;
+      cleanupFn?.();
+      cleanupFn = null;
     };
   }, []);
 
-  // Rebuild scene when sceneData, materials, models, textures, animations, colliders or graphics settings change (when not playing)
+  // Enter / exit Play mode
+  useEffect(() => {
+    const h = engineRef.current;
+    if (!h) return;
+    if (isPlaying && !wasPlayingRef.current) {
+      wasPlayingRef.current = true;
+      h.startPlay();
+    } else if (!isPlaying && wasPlayingRef.current) {
+      wasPlayingRef.current = false;
+      h.stopPlay();
+    }
+  }, [isPlaying]);
+
+  // Synchronize scene hierarchy, materials, models, textures & settings in edit mode
   useEffect(() => {
     if (!isPlaying) {
-      syncSceneRef.current();
+      engineRef.current?.syncScene();
     }
-  }, [sceneData, materials, animations, models, textures, projectSettings, showColliders, isPlaying]);
+  }, [
+    sceneData,
+    materials,
+    animations,
+    models,
+    textures,
+    projectSettings,
+    showColliders,
+    isPlaying,
+  ]);
 
-  // Sync camera mode when dimension toggles
+  // Auto-frame editor camera when switching to or importing a new scene
   useEffect(() => {
-    const ctx = threeRef.current;
-    if (!ctx) return;
-    const nextCam = dimension === '2D' ? ctx.orthoCam : ctx.perspCam;
-    ctx.activeCam = nextCam;
-    ctx.orbit.object = nextCam;
-    ctx.orbit.enableRotate = dimension === '3D';
-    ctx.orbit.touches = {
-      ONE: dimension === '3D' ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
-      TWO: THREE.TOUCH.DOLLY_PAN,
-    };
-    if (dimension === '2D') {
-      ctx.orthoCam.position.set(0, 1.5, 22);
-      ctx.orbit.target.set(0, 1.5, 0);
-    }
-    ctx.orbit.update();
-    ctx.transformCtrl.camera = nextCam;
+    const h = engineRef.current;
+    if (!h || isPlaying) return;
+    h.frameSceneBounds();
+    const hasAsyncModels = sceneData.objects.some(
+      (o) => o.active && o.mesh?.geometry === 'imported_model',
+    );
+    if (!hasAsyncModels) return;
+    const timer = window.setTimeout(() => {
+      engineRef.current?.frameSceneBounds();
+    }, 450);
+    return () => window.clearTimeout(timer);
+    // Intentionally re-run only when active scene id changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sceneData.id]);
+
+  // Synchronize 2D / 3D editor camera projection
+  useEffect(() => {
+    engineRef.current?.syncCameraMode(dimension);
   }, [dimension]);
 
-  // Sync transform gizmo mode & selection
+  // Synchronize active camera between Editor viewport and Game main camera
   useEffect(() => {
-    const ctx = threeRef.current;
-    if (!ctx) return;
-    if (toolMode !== 'terrain') {
-      ctx.transformCtrl.setMode(toolMode);
-    }
-    if (
-      selectedId &&
-      !isPlaying &&
-      toolMode !== 'terrain' &&
-      ctx.objectMap.has(selectedId)
-    ) {
-      ctx.transformCtrl.attach(ctx.objectMap.get(selectedId)!);
-    } else {
-      ctx.transformCtrl.detach();
-    }
-  }, [selectedId, toolMode, isPlaying]);
+    engineRef.current?.syncActiveCamera();
+    engineRef.current?.syncGizmo();
+  }, [viewMode]);
 
+  // Strictly attach / detach PlayCanvas transform gizmo ONLY when an object is selected
+  useEffect(() => {
+    engineRef.current?.syncGizmo();
+  }, [selectedId, toolMode, isPlaying, viewMode]);
+
+  // Focus selected object on F or toolbar focus trigger
   useEffect(() => {
     if (focusTrigger > 0 && selectedId) {
-      threeRef.current?.focusObject(selectedId);
+      engineRef.current?.focusObject(selectedId);
     }
   }, [focusTrigger, selectedId]);
 
@@ -1961,17 +2185,17 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
   ].sort((a, b) => a.pt.z - b.pt.z);
 
   return (
-    <div className="relative w-full h-full bg-[#070709] overflow-hidden select-none">
-      {/* Isolated WebGL Mount */}
+    <div className="relative w-full h-full bg-[#7fb9ec] overflow-hidden select-none">
+      {/* Real PlayCanvas Engine WebGPU / WebGL 2 Mount */}
       <div ref={mountRef} className="w-full h-full" />
 
-      {webglError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#070709] text-zinc-300 text-sm">
-          {webglError}
+      {gpuError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#070709] text-zinc-300 text-sm px-6 text-center">
+          {gpuError}
         </div>
       )}
 
-      {/* Top-Left FPS, Draw Calls & GPU Pipeline Overlay */}
+      {/* Top-Left Real-Time FPS, Draw Calls & GPU Backend Overlay */}
       <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 pointer-events-none">
         <div className="px-2 py-0.5 rounded bg-black/75 border border-white/10 text-[11px] font-mono-tabular text-zinc-200 w-fit">
           FPS: {hudStats.fps}
@@ -2019,15 +2243,15 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({
       {/* Top-Right Interactive 3D Axis Orientation Gizmo */}
       {viewMode === 'viewport' && (
         <div
-          className="absolute top-2.5 right-2.5 z-10 w-16 h-16 pointer-events-auto"
+          className="absolute top-2.5 right-2.5 z-10 w-16 h-16 pointer-events-auto rounded-full bg-slate-900/35 backdrop-blur-[2px] border border-white/25"
           title="Clique em X, Y ou Z para alinhar a câmera"
         >
           <svg viewBox="-34 -34 68 68" className="w-full h-full overflow-visible">
-            <circle cx="0" cy="0" r="2.8" fill="#e4e4e7" />
+            <circle cx="0" cy="0" r="2.8" fill="#ffffff" />
             {axisItems.map((ax) => (
               <g
                 key={ax.id}
-                onClick={() => threeRef.current?.snapAxis(ax.id)}
+                onClick={() => engineRef.current?.snapAxis(ax.id)}
                 className="cursor-pointer"
               >
                 <line

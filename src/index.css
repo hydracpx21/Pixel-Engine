@@ -86,3 +86,108 @@ input[type="range"]::-webkit-slider-thumb {
 input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.15);
 }
+
+/* Smooth architectural transitions matching Startup & Creation intros */
+@keyframes pxTabEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pxPanelSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pxStageEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pxModalBackdrop {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes pxModalEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pxIndicatorSweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.px-tab-enter {
+  animation: pxTabEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+.px-panel-enter {
+  animation: pxPanelSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+.px-stage-enter {
+  animation: pxStageEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.px-modal-backdrop {
+  animation: pxModalBackdrop 200ms ease-out both;
+}
+
+.px-modal-enter {
+  animation: pxModalEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+.px-tab-indicator {
+  transform-origin: center;
+  animation: pxIndicatorSweep 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-tab-enter,
+  .px-panel-enter,
+  .px-stage-enter,
+  .px-modal-backdrop,
+  .px-modal-enter,
+  .px-tab-indicator {
+    animation: none !important;
+  }
+}
+
